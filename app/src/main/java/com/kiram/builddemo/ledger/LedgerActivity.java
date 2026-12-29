@@ -26,13 +26,17 @@ import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * 记账本主界面：
- * 顶部是本月汇总（结余 / 收入 / 支出），中间是筛选，下面是账目列表。
+ * 顶部是本月汇总（结余 / 收入 / 支出），中间是筛选与「本月统计」，下面是账目列表。
  * 点「记一笔」弹出输入框；点某条看明细（可编辑 / 删除）；长按删除。
  * 所有文案都写在本类里，避免依赖额外的字符串资源，任何异常都不会闪退。
  */
@@ -131,6 +135,17 @@ public class LedgerActivity extends AppCompatActivity {
                 });
             }
 
+            // 「本月分类统计」入口（布局里不存在时忽略，不影响其他功能）
+            View btnStats = findViewById(R.id.btnStats);
+            if (btnStats != null) {
+                btnStats.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showMonthlyStats();
+                    }
+                });
+            }
+
             if (spFilter != null) {
                 ArrayAdapter<String> fa = new ArrayAdapter<String>(this,
                         android.R.layout.simple_spinner_item, FILTERS);
@@ -197,17 +212,7 @@ public class LedgerActivity extends AppCompatActivity {
             if (all != null) {
                 for (LedgerRecord r : all) {
                     if (r == null) continue;
-                    String d = r.date == null ? "" : r.date.trim();
-                    boolean inMonth;
-                    if (d.length() >= 10) {
-                        inMonth = d.startsWith(prefix);
-                    } else {
-                        Calendar t = Calendar.getInstance();
-                        long ts = r.createdAt <= 0 ? now.getTimeInMillis() : r.createdAt;
-                        t.setTimeInMillis(ts);
-                        inMonth = t.get(Calendar.YEAR) == year && t.get(Calendar.MONTH) == month;
-                    }
-                    if (!inMonth) continue;
+                    if (!isInMonth(r, year, month, prefix, now)) continue;
                     if (r.isIncome()) income += r.amountCents;
                     else expense += r.amountCents;
                 }
@@ -217,6 +222,124 @@ public class LedgerActivity extends AppCompatActivity {
         if (tvIncome != null) tvIncome.setText("+" + formatMoney(income));
         if (tvExpense != null) tvExpense.setText("-" + formatMoney(expense));
         if (tvBalance != null) tvBalance.setText(formatMoney(income - expense));
+    }
+
+    /** 判断一条记录是否属于指定年月（优先用 yyyy-MM-dd 字符串，缺失时回退到创建时间）。 */
+    private boolean isInMonth(LedgerRecord r, int year, int month, String prefix, Calendar now) {
+        if (r == null) return false;
+        try {
+            String d = r.date == null ? "" : r.date.trim();
+            if (d.length() >= 10) {
+                return prefix != null && d.startsWith(prefix);
+            }
+            Calendar t = Calendar.getInstance();
+            long ts = r.createdAt <= 0L
+                    ? (now == null ? System.currentTimeMillis() : now.getTimeInMillis())
+                    : r.createdAt;
+            t.setTimeInMillis(ts);
+            return t.get(Calendar.YEAR) == year && t.get(Calendar.MONTH) == month;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // ---------------- 本月分类统计 ----------------
+
+    /** 按分类汇总本月的收入 / 支出，弹出统计对话框。 */
+    private void showMonthlyStats() {
+        try {
+            if (repo == null) return;
+            Calendar now = Calendar.getInstance();
+            int year = now.get(Calendar.YEAR);
+            int month = now.get(Calendar.MONTH);
+            String prefix = new SimpleDateFormat("yyyy-MM", Locale.US).format(now.getTime()) + "-";
+
+            Map<String, Long> incomeMap = new LinkedHashMap<String, Long>();
+            Map<String, Long> expenseMap = new LinkedHashMap<String, Long>();
+            long totalIncome = 0L;
+            long totalExpense = 0L;
+
+            List<LedgerRecord> all = repo.all();
+            if (all != null) {
+                for (LedgerRecord r : all) {
+                    if (r == null) continue;
+                    if (!isInMonth(r, year, month, prefix, now)) continue;
+                    String cat = (r.category == null || r.category.trim().isEmpty())
+                            ? TEXT_NO_CATEGORY : r.category.trim();
+                    if (r.isIncome()) {
+                        totalIncome += r.amountCents;
+                        accumulate(incomeMap, cat, r.amountCents);
+                    } else {
+                        totalExpense += r.amountCents;
+                        accumulate(expenseMap, cat, r.amountCents);
+                    }
+                }
+            }
+
+            String msg = buildStatSection("本月支出  ", "-", totalExpense, expenseMap)
+                    + "\n\n" + buildStatSection("本月收入  ", "+", totalIncome, incomeMap)
+                    + "\n\n本月结余  " + formatMoney(totalIncome - totalExpense);
+
+            new AlertDialog.Builder(this)
+                    .setTitle(year + "年" + (month + 1) + "月分类统计")
+                    .setMessage(msg)
+                    .setNegativeButton("关闭", null)
+                    .show();
+        } catch (Exception e) {
+            toast(TEXT_ERR);
+        }
+    }
+
+    private void accumulate(Map<String, Long> map, String cat, long cents) {
+        if (map == null || cat == null || cents <= 0L) return;
+        try {
+            Long old = map.get(cat);
+            map.put(cat, (old == null ? 0L : old.longValue()) + cents);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String buildStatSection(String title, String sign, long total, Map<String, Long> map) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            sb.append(title == null ? "" : title)
+                    .append(sign == null ? "" : sign)
+                    .append(formatMoney(total));
+            if (map == null || map.isEmpty()) {
+                sb.append("\n  （本月暂无记录）");
+                return sb.toString();
+            }
+            List<CategoryStat> list = new ArrayList<CategoryStat>();
+            for (Map.Entry<String, Long> e : map.entrySet()) {
+                if (e == null) continue;
+                long v = e.getValue() == null ? 0L : e.getValue().longValue();
+                list.add(new CategoryStat(e.getKey(), v));
+            }
+            Collections.sort(list, new Comparator<CategoryStat>() {
+                @Override
+                public int compare(CategoryStat a, CategoryStat b) {
+                    if (a == null || b == null) return 0;
+                    return Long.compare(b.totalCents, a.totalCents);
+                }
+            });
+            int maxItems = Math.min(list.size(), 8);
+            for (int i = 0; i < maxItems; i++) {
+                CategoryStat s = list.get(i);
+                if (s == null) continue;
+                String pct = "";
+                if (total > 0L) {
+                    long p = Math.round(s.totalCents * 100.0d / (double) total);
+                    pct = "  " + p + "%";
+                }
+                sb.append("\n  ").append(s.category).append("  ")
+                        .append(formatMoney(s.totalCents)).append(pct);
+            }
+            if (list.size() > maxItems) {
+                sb.append("\n  … 共 ").append(list.size()).append(" 个分类");
+            }
+        } catch (Exception ignored) {
+        }
+        return sb.toString();
     }
 
     private String formatMoney(long cents) {
