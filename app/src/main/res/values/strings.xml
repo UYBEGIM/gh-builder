@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用名（pro 渠道在 src/pro/res 里覆盖为「云构建示例 Pro」） -->
+    <string name="app_name">云构建示例</string>
+
+    <!-- 底部导航 -->
+    <string name="nav_home">首页</string>
+    <string name="nav_tasks">任务</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- 首页 -->
+    <string name="home_version_fmt">版本 %1$s（%2$d）</string>
+    <string name="home_package_fmt">包名 %1$s</string>
+    <string name="home_build_fmt">渠道 %1$s · 类型 %2$s</string>
+    <string name="home_edition_free">Free 版（基础功能）</string>
+    <string name="home_edition_pro">Pro 版（全部功能）</string>
+    <string name="home_core_fmt">核心库 :core %1$s</string>
+    <string name="home_tip_title">今日提示</string>
+    <string name="home_next_tip">换一条</string>
+    <string name="home_stats_title">任务进度</string>
+    <string name="home_stat_total">全部</string>
+    <string name="home_stat_done">已完成</string>
+    <string name="home_stat_todo">待完成</string>
+    <string name="home_progress_fmt">已完成 %1$d%%</string>
+    <string name="home_empty_hint">还没有任务，去「任务」页添加一个吧。</string>
+    <string name="home_go_tasks">去添加任务</string>
+
+    <!-- 任务 -->
+    <string name="tasks_input_hint">输入任务内容…</string>
+    <string name="tasks_add">添加</string>
+    <string name="tasks_empty">还没有任务，先在上面添加一个吧</string>
+    <string name="tasks_input_empty">请输入任务内容</string>
+    <string name="tasks_added">已添加</string>
+    <string name="tasks_deleted">已删除</string>
+    <string name="tasks_detail_title">任务详情</string>
+    <string name="tasks_detail_title_fmt">标题：%1$s</string>
+    <string name="tasks_detail_state_fmt">状态：%1$s</string>
+    <string name="tasks_detail_time_fmt">创建时间：%1$s</string>
+    <string name="tasks_state_done">已完成</string>
+    <string name="tasks_state_todo">未完成</string>
+    <string name="tasks_action_toggle_done">标记为已完成</string>
+    <string name="tasks_action_toggle_todo">标记为未完成</string>
+    <string name="tasks_action_delete">删除</string>
+    <string name="tasks_delete_confirm_title">删除这个任务？</string>
+    <string name="tasks_delete_confirm_msg">「%1$s」删除后无法恢复。</string>
+    <string name="tasks_clear_confirm_title">清空全部任务？</string>
+    <string name="tasks_clear_confirm_msg">会删除全部 %1$d 个任务，无法恢复。</string>
+    <string name="tasks_cleared">已清空</string>
+
+    <!-- 通用按钮 -->
+    <string name="cancel">取消</string>
+    <string name="close_btn">关闭</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_theme_title">外观主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_hint">切换后界面会立即重建生效，选择会保存在本机。</string>
+    <string name="settings_build_title">构建信息</string>
+    <string name="settings_data_title">数据</string>
+    <string name="settings_seed">恢复示例任务</string>
+    <string name="settings_seed_confirm">会先清空现有任务，再写入 3 条示例任务。</string>
+    <string name="settings_seed_confirm_ok">恢复</string>
+    <string name="settings_seed_done">已写入 3 条示例任务</string>
+    <string name="settings_clear">清空全部任务</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_about_body_fmt">%1$s v%2$s\n一个用来演示「云构建」的完整 Android 示例工程。\n• 多模块：app + core\n• 两个渠道：free / pro\n• 深浅色主题、多语言、列表与本地持久化\n• 单元测试、R8 混淆、release 签名\n由 GitHub Actions 在线编译打包。</string>
+
+    <!-- 首次启动写入的示例任务 -->
+    <string name="sample_task_1">读一遍工程里的 README.md</string>
+    <string name="sample_task_2">把源码 zip 上传到「云构建」并点开始构建</string>
+    <string name="sample_task_3">构建成功后下载 APK 并安装到手机</string>
+
+    <!-- 今日提示（条数必须与 core 模块 TipProvider.COUNT 一致） -->
+    <string-array name="tips">
+        <item>提交前先跑一次 assembleDebug，确认工程能编译再打 release。</item>
+        <item>不要把 build/、.gradle/、.git/ 打进源码 zip，体积大而且没用。</item>
+        <item>zip 里所有文件都在同一个文件夹下时，云构建会自动去掉这层文件夹。</item>
+        <item>release 包需要签名配置，没配置的话 Gradle 会拒绝出包。</item>
+        <item>构建失败别慌，点开日志看带 error / FAILURE 的那几行就是根因。</item>
+        <item>私有仓库的 macOS 构建按 10 倍计费，iOS 构建省着点用。</item>
+    </string-array>
+</resources>

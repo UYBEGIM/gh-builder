@@ -1,0 +1,80 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.kiram.builddemo'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.kiram.builddemo'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            // 示例签名：仅供本 demo 使用。
+            // 正式项目请换成自己的 keystore，并且不要把私钥提交到公开仓库（可用仓库 Secrets）。
+            storeFile rootProject.file('keystore/demo-release.jks')
+            storePassword 'demobuild'
+            keyAlias 'demokey'
+            keyPassword 'demobuild'
+        }
+    }
+
+    buildFeatures {
+        // 打开后可以使用 BuildConfig.VERSION_NAME / FLAVOR / BUILD_TYPE 以及自定义字段
+        buildConfig true
+    }
+
+    // 渠道（flavor）维度：同一个 App 出 free / pro 两个版本
+    flavorDimensions += 'edition'
+    productFlavors {
+        free {
+            dimension 'edition'
+            versionNameSuffix '-free'
+            buildConfigField 'boolean', 'PREMIUM', 'false'
+        }
+        pro {
+            dimension 'edition'
+            applicationIdSuffix '.pro'
+            versionNameSuffix '-pro'
+            buildConfigField 'boolean', 'PREMIUM', 'true'
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 调试包包名加 .debug 后缀，可以和正式包同时装在手机上
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            // 开启 R8 代码压缩 + 资源压缩
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // 本地多模块：:core 里放纯 Java 的业务逻辑，可单独写单元测试
+    implementation project(':core')
+
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.fragment:fragment:1.8.2'
+
+    testImplementation 'junit:junit:4.13.2'
+}

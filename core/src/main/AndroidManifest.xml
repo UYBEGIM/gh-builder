@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AGP 8 起 namespace 写在 build.gradle，清单里不需要 package 属性 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
