@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 记账本模块用到的颜色（浅色） -->
-    <color name="ledger_income">#2E7D32</color>
-    <color name="ledger_expense">#C62828</color>
     <color name="ledger_tag_bg_expense">#FFEBEE</color>
     <color name="ledger_tag_bg_income">#E8F5E9</color>
-    <color name="ledger_card_bg">#FFFFFF</color>
-    <color name="ledger_divider">#E0E0E0</color>
     <color name="ledger_muted">#757575</color>
 </resources>
