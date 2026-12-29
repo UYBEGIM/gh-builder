@@ -22,6 +22,7 @@ import com.kiram.builddemo.R;
 import com.kiram.builddemo.ThemePrefs;
 
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -38,7 +39,9 @@ import java.util.Locale;
 public class LedgerActivity extends AppCompatActivity {
 
     private static final DecimalFormat MONEY = new DecimalFormat("#,##0.00");
-    private static final DecimalFormat PLAIN = new DecimalFormat("0.00");
+    /** 回填到输入框的金额一律用小数点 + 固定 Locale，避免某些语言用逗号做小数点导致再次保存失败。 */
+    private static final DecimalFormat PLAIN =
+            new DecimalFormat("0.00", new DecimalFormatSymbols(Locale.US));
 
     private static final String[] CATS_EXPENSE = new String[]{
             "餐饮", "交通", "购物", "居家", "娱乐", "医疗", "学习", "其他"};
@@ -231,7 +234,7 @@ public class LedgerActivity extends AppCompatActivity {
     private String formatCentsPlain(long cents) {
         try {
             if (cents <= 0) return "";
-            return PLAIN.format(cents / 100.0);
+            return PLAIN.format(cents / 100.0d);
         } catch (Exception e) {
             return "";
         }
@@ -310,7 +313,9 @@ public class LedgerActivity extends AppCompatActivity {
                     public void onClick(View w) {
                         try {
                             String txt = (etAmount == null || etAmount.getText() == null)
-                                    ? "" : etAmount.getText().toString().trim();
+                                    ? "" : etAmount.getText().toString();
+                            // 容错：去掉千分位逗号（中英文）与空格，避免误判格式错误
+                            txt = txt.replace(",", "").replace("，", "").replace(" ", "").trim();
                             if (txt.isEmpty()) {
                                 toast("请输入金额");
                                 return;
