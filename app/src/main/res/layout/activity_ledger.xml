@@ -6,14 +6,18 @@
     android:background="?attr/colorSurface"
     android:orientation="vertical">
 
-    <!-- 顶部汇总卡片：余额 / 收入 / 支出 -->
+    <!-- 顶部汇总卡片：本月结余 / 收入 / 支出 -->
     <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.BuildDemo.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
         android:layout_marginTop="16dp"
-        android:layout_marginRight="16dp">
+        android:layout_marginRight="16dp"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -22,20 +26,28 @@
             android:padding="18dp">
 
             <TextView
+                android:id="@+id/tvMonth"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/ledger_balance_label"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="本月结余"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tvBalance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="@string/ledger_zero"
+                android:text="0.00"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="30sp"
+                android:textSize="28sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -54,7 +66,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/ledger_income_label"
+                        android:text="收入"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
 
@@ -63,9 +75,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="@string/ledger_zero"
-                        android:textColor="@color/ledger_income"
-                        android:textSize="18sp"
+                        android:text="0.00"
+                        android:textColor="#FF2E7D32"
+                        android:textSize="17sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -78,7 +90,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/ledger_expense_label"
+                        android:text="支出"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
 
@@ -87,41 +99,53 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="@string/ledger_zero"
-                        android:textColor="@color/ledger_expense"
-                        android:textSize="18sp"
+                        android:text="0.00"
+                        android:textColor="#FFD32F2F"
+                        android:textSize="17sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- 记录列表 + 空状态提示 -->
+    <!-- 筛选：全部 / 收入 / 支出 -->
+    <Spinner
+        android:id="@+id/spFilter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginRight="16dp"
+        android:minHeight="48dp" />
+
+    <!-- 账目列表 + 空状态提示 -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvRecords"
+        <ListView
+            android:id="@+id/lvRecords"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:divider="@null"
+            android:dividerHeight="0dp"
             android:paddingLeft="16dp"
             android:paddingRight="16dp"
-            android:paddingBottom="8dp" />
+            android:paddingBottom="8dp"
+            android:scrollbars="none" />
 
         <TextView
             android:id="@+id/tvEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:layout_marginTop="48dp"
             android:gravity="center"
             android:paddingLeft="32dp"
             android:paddingRight="32dp"
-            android:text="@string/ledger_empty"
+            android:text="还没有记录，点下方按钮记一笔"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp"
             android:visibility="gone" />
@@ -133,7 +157,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
+        android:layout_marginTop="8dp"
         android:layout_marginRight="16dp"
         android:layout_marginBottom="16dp"
-        android:text="@string/ledger_add" />
+        android:text="记一笔" />
 </LinearLayout>

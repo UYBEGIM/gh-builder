@@ -25,14 +25,14 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:checked="true"
-                android:text="@string/ledger_type_expense" />
+                android:text="支出" />
 
             <com.google.android.material.radiobutton.MaterialRadioButton
                 android:id="@+id/rbIncome"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/ledger_type_income" />
+                android:text="收入" />
         </RadioGroup>
 
         <!-- 金额 -->
@@ -41,7 +41,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="@string/ledger_amount_hint"
+            android:hint="金额（元）"
             android:imeOptions="actionNext"
             android:importantForAutofill="no"
             android:inputType="numberDecimal"
@@ -57,7 +57,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/ledger_category_label"
+            android:text="分类"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
@@ -74,7 +74,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="@string/ledger_note_hint"
+            android:hint="备注（可选）"
             android:imeOptions="actionDone"
             android:importantForAutofill="no"
             android:inputType="text"
@@ -91,9 +91,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:minHeight="40dp"
             android:gravity="center_vertical"
-            android:text="@string/ledger_date_label"
+            android:minHeight="40dp"
+            android:text="日期："
             android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
     </LinearLayout>

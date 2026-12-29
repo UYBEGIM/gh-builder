@@ -1,13 +1,13 @@
 package com.kiram.builddemo.ledger;
 
-import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.RadioGroup;
@@ -15,7 +15,11 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+
 import com.kiram.builddemo.R;
+import com.kiram.builddemo.ThemePrefs;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
@@ -26,12 +30,25 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 记账本主界面：顶部本月收支概览，中间筛选，下面是账目列表。
- * 点「记一笔」弹出输入框；点某条看明细；长按删除。
+ * 记账本主界面：
+ * 顶部是本月汇总（结余 / 收入 / 支出），中间是筛选，下面是账目列表。
+ * 点「记一笔」弹出输入框；点某条看明细（可编辑 / 删除）；长按删除。
+ * 所有文案都写在本类里，避免依赖额外的字符串资源，任何异常都不会闪退。
  */
-public class LedgerActivity extends Activity {
+public class LedgerActivity extends AppCompatActivity {
 
     private static final DecimalFormat MONEY = new DecimalFormat("#,##0.00");
+    private static final DecimalFormat PLAIN = new DecimalFormat("0.00");
+
+    private static final String[] CATS_EXPENSE = new String[]{
+            "餐饮", "交通", "购物", "居家", "娱乐", "医疗", "学习", "其他"};
+    private static final String[] CATS_INCOME = new String[]{
+            "工资", "奖金", "理财", "报销", "红包", "其他"};
+    private static final String[] FILTERS = new String[]{
+            "全部记录", "只看收入", "只看支出"};
+
+    private static final String TEXT_ERR = "操作失败，请重试";
+    private static final String TEXT_NO_CATEGORY = "未分类";
 
     private LedgerRepository repo;
     private LedgerAdapter adapter;
@@ -44,16 +61,17 @@ public class LedgerActivity extends Activity {
     private ListView lvRecords;
     private Spinner spFilter;
 
-    /** 当前列表里显示的数据（和 adapter 里的顺序一致，供点击/长按使用）。 */
+    /** 当前列表显示的数据（顺序与 adapter 一致，供点击 / 长按使用）。 */
     private final List<LedgerRecord> shown = new ArrayList<LedgerRecord>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemePrefs.applySaved(this);
         super.onCreate(savedInstanceState);
         try {
             setContentView(R.layout.activity_ledger);
         } catch (Exception e) {
-            toast(getString(R.string.ledger_error));
+            toast("记账本加载失败");
             finish();
             return;
         }
@@ -69,6 +87,16 @@ public class LedgerActivity extends Activity {
             tvEmpty = (TextView) findViewById(R.id.tvEmpty);
             lvRecords = (ListView) findViewById(R.id.lvRecords);
             spFilter = (Spinner) findViewById(R.id.spFilter);
+
+            View btnBack = findViewById(R.id.btnBack);
+            if (btnBack != null) {
+                btnBack.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        finish();
+                    }
+                });
+            }
 
             if (lvRecords != null) {
                 lvRecords.setAdapter(adapter);
@@ -95,14 +123,14 @@ public class LedgerActivity extends Activity {
                 btnAdd.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        showAddDialog();
+                        showRecordDialog(null);
                     }
                 });
             }
 
             if (spFilter != null) {
-                ArrayAdapter<CharSequence> fa = ArrayAdapter.createFromResource(
-                        this, R.array.ledger_filter, android.R.layout.simple_spinner_item);
+                ArrayAdapter<String> fa = new ArrayAdapter<String>(this,
+                        android.R.layout.simple_spinner_item, FILTERS);
                 fa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 spFilter.setAdapter(fa);
                 spFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -117,7 +145,7 @@ public class LedgerActivity extends Activity {
                 });
             }
         } catch (Exception e) {
-            toast(getString(R.string.ledger_error));
+            toast(TEXT_ERR);
             return;
         }
 
@@ -132,11 +160,13 @@ public class LedgerActivity extends Activity {
             List<LedgerRecord> all = repo.all();
             shown.clear();
             int filter = spFilter == null ? 0 : spFilter.getSelectedItemPosition();
-            for (LedgerRecord r : all) {
-                if (r == null) continue;
-                if (filter == 1 && r.type != LedgerRepository.TYPE_EXPENSE) continue;
-                if (filter == 2 && r.type != LedgerRepository.TYPE_INCOME) continue;
-                shown.add(r);
+            if (all != null) {
+                for (LedgerRecord r : all) {
+                    if (r == null) continue;
+                    if (filter == 1 && !r.isIncome()) continue;
+                    if (filter == 2 && r.isIncome()) continue;
+                    shown.add(r);
+                }
             }
             adapter.submit(shown);
 
@@ -146,47 +176,79 @@ public class LedgerActivity extends Activity {
 
             updateSummary(all);
         } catch (Exception e) {
-            // 刷新失败时保持上一次的界面内容，不闪退
+            // 刷新失败时保留上一次的界面内容，不闪退
         }
     }
 
+    /** 汇总本月收入 / 支出 / 结余（金额单位：分）。 */
     private void updateSummary(List<LedgerRecord> all) {
-        double income = 0d;
-        double expense = 0d;
+        long income = 0L;
+        long expense = 0L;
         try {
             Calendar now = Calendar.getInstance();
             int year = now.get(Calendar.YEAR);
             int month = now.get(Calendar.MONTH);
+            String prefix = new SimpleDateFormat("yyyy-MM", Locale.US).format(now.getTime()) + "-";
+            if (tvMonth != null) tvMonth.setText(year + "年" + (month + 1) + "月");
+
             if (all != null) {
                 for (LedgerRecord r : all) {
                     if (r == null) continue;
-                    Calendar t = Calendar.getInstance();
-                    t.setTimeInMillis(r.createdAt <= 0 ? now.getTimeInMillis() : r.createdAt);
-                    if (t.get(Calendar.YEAR) != year || t.get(Calendar.MONTH) != month) continue;
-                    if (r.type == LedgerRepository.TYPE_INCOME) income += r.amount;
-                    else expense += r.amount;
+                    String d = r.date == null ? "" : r.date.trim();
+                    boolean inMonth;
+                    if (d.length() >= 10) {
+                        inMonth = d.startsWith(prefix);
+                    } else {
+                        Calendar t = Calendar.getInstance();
+                        long ts = r.createdAt <= 0 ? now.getTimeInMillis() : r.createdAt;
+                        t.setTimeInMillis(ts);
+                        inMonth = t.get(Calendar.YEAR) == year && t.get(Calendar.MONTH) == month;
+                    }
+                    if (!inMonth) continue;
+                    if (r.isIncome()) income += r.amountCents;
+                    else expense += r.amountCents;
                 }
             }
-            if (tvMonth != null) tvMonth.setText(getString(R.string.ledger_month_fmt, year, month + 1));
         } catch (Exception ignored) {
         }
-        if (tvIncome != null) tvIncome.setText(formatMoney(income));
-        if (tvExpense != null) tvExpense.setText(formatMoney(expense));
+        if (tvIncome != null) tvIncome.setText("+" + formatMoney(income));
+        if (tvExpense != null) tvExpense.setText("-" + formatMoney(expense));
         if (tvBalance != null) tvBalance.setText(formatMoney(income - expense));
     }
 
-    private String formatMoney(double v) {
-        if (Double.isNaN(v) || Double.isInfinite(v)) return "0.00";
+    private String formatMoney(long cents) {
         try {
-            return MONEY.format(v);
+            if (cents < 0) {
+                long v = cents == Long.MIN_VALUE ? Long.MAX_VALUE : -cents;
+                return "-" + MONEY.format(v / 100.0);
+            }
+            return MONEY.format(cents / 100.0);
         } catch (Exception e) {
             return "0.00";
         }
     }
 
-    // ---------------- 记一笔 ----------------
+    private String formatCentsPlain(long cents) {
+        try {
+            if (cents <= 0) return "";
+            return PLAIN.format(cents / 100.0);
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
-    private void showAddDialog() {
+    private String formatDate(long millis) {
+        try {
+            long t = millis <= 0 ? System.currentTimeMillis() : millis;
+            return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(t));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    // ---------------- 记一笔 / 编辑 ----------------
+
+    private void showRecordDialog(final LedgerRecord editing) {
         if (repo == null) return;
         try {
             LayoutInflater inflater = LayoutInflater.from(this);
@@ -196,26 +258,48 @@ public class LedgerActivity extends Activity {
             final EditText etAmount = (EditText) v.findViewById(R.id.etAmount);
             final EditText etNote = (EditText) v.findViewById(R.id.etNote);
             final Spinner spCategory = (Spinner) v.findViewById(R.id.spCategory);
+            final TextView tvDate = (TextView) v.findViewById(R.id.tvDate);
 
-            final String[] expenseCats = safeArray(R.array.ledger_categories_expense);
-            final String[] incomeCats = safeArray(R.array.ledger_categories_income);
-            setCategories(spCategory, expenseCats);
+            final boolean isIncome = editing != null && editing.isIncome();
+            final String[] dateHolder = new String[]{formatDate(System.currentTimeMillis())};
+            if (editing != null && editing.date != null && editing.date.trim().length() >= 10) {
+                dateHolder[0] = editing.date.trim();
+            }
+
+            setCategories(spCategory, isIncome ? CATS_INCOME : CATS_EXPENSE,
+                    editing == null ? null : editing.category);
 
             if (rgType != null) {
+                rgType.check(isIncome ? R.id.rbIncome : R.id.rbExpense);
                 rgType.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
                     @Override
                     public void onCheckedChanged(RadioGroup group, int checkedId) {
-                        boolean income = checkedId == R.id.rbIncome;
-                        setCategories(spCategory, income ? incomeCats : expenseCats);
+                        boolean inc = checkedId == R.id.rbIncome;
+                        setCategories(spCategory, inc ? CATS_INCOME : CATS_EXPENSE, null);
+                    }
+                });
+            }
+
+            if (editing != null) {
+                if (etAmount != null) etAmount.setText(formatCentsPlain(editing.amountCents));
+                if (etNote != null) etNote.setText(editing.note == null ? "" : editing.note);
+            }
+
+            if (tvDate != null) {
+                tvDate.setText("日期：" + dateHolder[0]);
+                tvDate.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View w) {
+                        pickDate(dateHolder, tvDate);
                     }
                 });
             }
 
             AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle(R.string.ledger_add_title);
+            builder.setTitle(editing == null ? "记一笔" : "编辑记录");
             builder.setView(v);
-            builder.setNegativeButton(R.string.cancel, null);
-            builder.setPositiveButton(R.string.ledger_save, null);
+            builder.setNegativeButton("取消", null);
+            builder.setPositiveButton("保存", null);
 
             final AlertDialog dialog = builder.create();
             dialog.show();
@@ -225,67 +309,115 @@ public class LedgerActivity extends Activity {
                     @Override
                     public void onClick(View w) {
                         try {
-                            String txt = etAmount == null || etAmount.getText() == null
+                            String txt = (etAmount == null || etAmount.getText() == null)
                                     ? "" : etAmount.getText().toString().trim();
                             if (txt.isEmpty()) {
-                                toast(getString(R.string.ledger_amount_empty));
+                                toast("请输入金额");
                                 return;
                             }
                             double amount;
                             try {
                                 amount = Double.parseDouble(txt);
                             } catch (NumberFormatException nfe) {
-                                toast(getString(R.string.ledger_amount_invalid));
+                                toast("金额格式不正确");
                                 return;
                             }
-                            if (amount <= 0 || Double.isNaN(amount) || Double.isInfinite(amount)) {
-                                toast(getString(R.string.ledger_amount_invalid));
+                            if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= 0) {
+                                toast("金额必须大于 0");
                                 return;
                             }
-                            int type = (rgType != null && rgType.getCheckedRadioButtonId() == R.id.rbIncome)
-                                    ? LedgerRepository.TYPE_INCOME : LedgerRepository.TYPE_EXPENSE;
+                            long cents = Math.round(amount * 100d);
+                            if (cents <= 0) {
+                                toast("金额必须大于 0");
+                                return;
+                            }
+
+                            boolean income = rgType != null
+                                    && rgType.getCheckedRadioButtonId() == R.id.rbIncome;
+                            int type = income ? LedgerRepository.TYPE_INCOME : LedgerRepository.TYPE_EXPENSE;
+
                             String cat = "";
                             if (spCategory != null && spCategory.getSelectedItem() != null) {
-                                cat = String.valueOf(spCategory.getSelectedItem());
+                                cat = String.valueOf(spCategory.getSelectedItem()).trim();
                             }
-                            String note = etNote == null || etNote.getText() == null
+                            if (cat.isEmpty()) {
+                                cat = income ? CATS_INCOME[0] : CATS_EXPENSE[0];
+                            }
+                            String note = (etNote == null || etNote.getText() == null)
                                     ? "" : etNote.getText().toString().trim();
+                            String date = dateHolder[0] == null || dateHolder[0].trim().isEmpty()
+                                    ? formatDate(System.currentTimeMillis()) : dateHolder[0];
 
-                            long id = repo.add(type, cat, amount, note, System.currentTimeMillis());
-                            if (id > 0) {
+                            boolean ok;
+                            if (editing == null) {
+                                ok = repo.addCents(type, cat, cents, note, date, System.currentTimeMillis()) > 0;
+                            } else {
+                                ok = repo.update(editing.id, type, cat, cents, note, date);
+                            }
+
+                            if (ok) {
                                 dialog.dismiss();
                                 reload();
-                                toast(getString(R.string.ledger_saved));
+                                toast(editing == null ? "已保存" : "已更新");
                             } else {
-                                toast(getString(R.string.ledger_error));
+                                toast(TEXT_ERR);
                             }
                         } catch (Exception e) {
-                            toast(getString(R.string.ledger_error));
+                            toast(TEXT_ERR);
                         }
                     }
                 });
             }
         } catch (Exception e) {
-            toast(getString(R.string.ledger_error));
+            toast(TEXT_ERR);
         }
     }
 
-    private String[] safeArray(int arrayRes) {
+    private void pickDate(final String[] dateHolder, final TextView tvDate) {
         try {
-            String[] a = getResources().getStringArray(arrayRes);
-            return a == null ? new String[0] : a;
+            Calendar c = Calendar.getInstance();
+            try {
+                Date parsed = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dateHolder[0]);
+                if (parsed != null) c.setTime(parsed);
+            } catch (Exception ignored) {
+            }
+            DatePickerDialog dpd = new DatePickerDialog(this, new DatePickerDialog.OnDateSetListener() {
+                @Override
+                public void onDateSet(DatePicker view, int year, int monthOfYear, int dayOfMonth) {
+                    try {
+                        Calendar picked = Calendar.getInstance();
+                        picked.set(year, monthOfYear, dayOfMonth);
+                        dateHolder[0] = formatDate(picked.getTimeInMillis());
+                        if (tvDate != null) {
+                            tvDate.setText("日期：" + dateHolder[0]);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));
+            dpd.show();
         } catch (Exception e) {
-            return new String[0];
+            toast(TEXT_ERR);
         }
     }
 
-    private void setCategories(Spinner sp, String[] cats) {
+    private void setCategories(Spinner sp, String[] cats, String preselect) {
         if (sp == null) return;
         try {
-            String[] data = (cats == null || cats.length == 0) ? new String[]{""} : cats;
-            ArrayAdapter<String> a = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, data);
+            String[] data = (cats == null || cats.length == 0)
+                    ? new String[]{CATS_EXPENSE[CATS_EXPENSE.length - 1]} : cats;
+            ArrayAdapter<String> a = new ArrayAdapter<String>(this,
+                    android.R.layout.simple_spinner_item, data);
             a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             sp.setAdapter(a);
+            if (preselect != null) {
+                for (int i = 0; i < data.length; i++) {
+                    if (preselect.equals(data[i])) {
+                        sp.setSelection(i);
+                        break;
+                    }
+                }
+            }
         } catch (Exception ignored) {
         }
     }
@@ -295,48 +427,52 @@ public class LedgerActivity extends Activity {
     private void showDetail(final LedgerRecord r) {
         if (r == null) return;
         try {
-            boolean income = r.type == LedgerRepository.TYPE_INCOME;
-            String money = (income ? "+" : "-") + formatMoney(r.amount);
-            String time = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-                    .format(new Date(r.createdAt <= 0 ? System.currentTimeMillis() : r.createdAt));
-            String cat = r.category == null || r.category.trim().isEmpty()
-                    ? getString(R.string.ledger_no_category) : r.category;
-            String note = r.note == null || r.note.trim().isEmpty()
-                    ? getString(R.string.ledger_no_note) : r.note;
+            boolean income = r.isIncome();
+            String cat = (r.category == null || r.category.trim().isEmpty())
+                    ? TEXT_NO_CATEGORY : r.category.trim();
+            String note = (r.note == null || r.note.trim().isEmpty()) ? "无备注" : r.note.trim();
+            String date = (r.date == null || r.date.trim().isEmpty()) ? "-" : r.date.trim();
+            String money = formatMoney(r.amountCents);
 
-            String msg = getString(R.string.ledger_detail_type_fmt,
-                    getString(income ? R.string.ledger_type_income : R.string.ledger_type_expense))
-                    + "\n" + getString(R.string.ledger_detail_category_fmt, cat)
-                    + "\n" + getString(R.string.ledger_detail_amount_fmt, money)
-                    + "\n" + getString(R.string.ledger_detail_note_fmt, note)
-                    + "\n" + getString(R.string.ledger_detail_time_fmt, time);
+            String msg = "类型：" + (income ? "收入" : "支出")
+                    + "\n分类：" + cat
+                    + "\n金额：" + (income ? "+" : "-") + money
+                    + "\n备注：" + note
+                    + "\n日期：" + date;
 
             new AlertDialog.Builder(this)
-                    .setTitle(R.string.ledger_detail_title)
+                    .setTitle("账目明细")
                     .setMessage(msg)
-                    .setNegativeButton(R.string.ledger_close, null)
-                    .setNeutralButton(R.string.ledger_delete, new DialogInterface.OnClickListener() {
+                    .setNegativeButton("关闭", null)
+                    .setNeutralButton("删除", new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface d, int which) {
-                            doDelete(r);
+                            confirmDelete(r);
+                        }
+                    })
+                    .setPositiveButton("编辑", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface d, int which) {
+                            showRecordDialog(r);
                         }
                     })
                     .show();
         } catch (Exception e) {
-            toast(getString(R.string.ledger_error));
+            toast(TEXT_ERR);
         }
     }
 
     private void confirmDelete(final LedgerRecord r) {
         if (r == null) return;
         try {
-            String cat = r.category == null || r.category.trim().isEmpty()
-                    ? getString(R.string.ledger_no_category) : r.category;
+            String cat = (r.category == null || r.category.trim().isEmpty())
+                    ? TEXT_NO_CATEGORY : r.category.trim();
             new AlertDialog.Builder(this)
-                    .setTitle(R.string.ledger_delete_title)
-                    .setMessage(getString(R.string.ledger_delete_msg, cat, formatMoney(r.amount)))
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.ledger_delete, new DialogInterface.OnClickListener() {
+                    .setTitle("删除这条账目？")
+                    .setMessage("分类：" + cat + "\n金额：" + formatMoney(r.amountCents)
+                            + "\n删除后无法恢复。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除", new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface d, int which) {
                             doDelete(r);
@@ -344,7 +480,7 @@ public class LedgerActivity extends Activity {
                     })
                     .show();
         } catch (Exception e) {
-            toast(getString(R.string.ledger_error));
+            toast(TEXT_ERR);
         }
     }
 
@@ -353,12 +489,12 @@ public class LedgerActivity extends Activity {
         try {
             if (repo.delete(r.id)) {
                 reload();
-                toast(getString(R.string.ledger_deleted));
+                toast("已删除");
             } else {
-                toast(getString(R.string.ledger_error));
+                toast(TEXT_ERR);
             }
         } catch (Exception e) {
-            toast(getString(R.string.ledger_error));
+            toast(TEXT_ERR);
         }
     }
 

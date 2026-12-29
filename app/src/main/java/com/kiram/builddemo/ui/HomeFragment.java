@@ -27,6 +27,8 @@ import java.util.Calendar;
 
 /** 首页：记账本入口、应用信息卡、今日提示卡、任务进度卡。 */
 public class HomeFragment extends Fragment {
+    private static final String TEXT_OPEN_LEDGER_FAILED = "记账本打开失败，请重试";
+
     private TextView tvTip;
     private TextView tvTotal;
     private TextView tvDone;
@@ -53,7 +55,12 @@ public class HomeFragment extends Fragment {
         // ---------- 记账本入口 ----------
         btnOpenLedger = v.findViewById(R.id.btnOpenLedger);
         if (btnOpenLedger != null) {
-            btnOpenLedger.setOnClickListener(view -> openLedger());
+            btnOpenLedger.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    openLedger();
+                }
+            });
         }
 
         // ---------- 应用信息 ----------
@@ -91,9 +98,12 @@ public class HomeFragment extends Fragment {
         showTip(tips);
         View btnNextTip = v.findViewById(R.id.btnNextTip);
         if (btnNextTip != null) {
-            btnNextTip.setOnClickListener(view -> {
-                tipIndex = TipProvider.next(tipIndex);
-                showTip(tips);
+            btnNextTip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    tipIndex = TipProvider.next(tipIndex);
+                    showTip(tips);
+                }
             });
         }
 
@@ -106,9 +116,15 @@ public class HomeFragment extends Fragment {
         tvEmptyHint = v.findViewById(R.id.tvEmptyHint);
         btnGoTasks = v.findViewById(R.id.btnGoTasks);
         if (btnGoTasks != null) {
-            btnGoTasks.setOnClickListener(view -> {
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).selectTab(R.id.nav_tasks);
+            btnGoTasks.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    try {
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).selectTab(R.id.nav_tasks);
+                        }
+                    } catch (Exception ignored) {
+                    }
                 }
             });
         }
@@ -130,16 +146,21 @@ public class HomeFragment extends Fragment {
             Intent it = new Intent(getActivity(), LedgerActivity.class);
             startActivity(it);
         } catch (Exception e) {
-            if (getContext() != null) {
-                Toast.makeText(getContext(), R.string.ledger_open_failed, Toast.LENGTH_SHORT).show();
+            try {
+                if (getContext() != null) {
+                    Toast.makeText(getContext(), TEXT_OPEN_LEDGER_FAILED, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception ignored) {
             }
         }
     }
 
     private void showTip(String[] tips) {
         if (tvTip == null || tips == null || tips.length == 0) return;
-        // TipProvider.COUNT 与 tips 数组长度一致；用数组长度取模防止数组被改短后越界
-        tvTip.setText(tips[Math.floorMod(tipIndex, tips.length)]);
+        try {
+            tvTip.setText(tips[Math.floorMod(tipIndex, tips.length)]);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override

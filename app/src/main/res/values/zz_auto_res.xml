@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 云构建 App 自动补全的占位资源（AI 漏写的颜色/文字等），可放心改成自己的值 -->
+<resources>
+    <color name="ledger_accent">#FF4F6BED</color>
+    <color name="ledger_accent_pressed">#FF3E57C9</color>
+    <color name="ledger_button_disabled">#FFBFC4CE</color>
+    <color name="ledger_tag_bg">#FFF3E6C8</color>
+    <string name="ledger_balance_label">余额</string>
+    <string name="ledger_date_label">日期</string>
+    <string name="ledger_expense_label">支出</string>
+    <string name="ledger_home_desc">首页</string>
+    <string name="ledger_home_open">首页打开</string>
+    <string name="ledger_home_title">首页</string>
+    <string name="ledger_income_label">收入</string>
+    <string name="ledger_zero">0</string>
+</resources>

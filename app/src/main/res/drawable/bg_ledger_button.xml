@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 主按钮背景：按下时颜色变深，禁用时变灰 -->
+<!-- 主按钮背景：按下时颜色变深，禁用时变灰（颜色写死，避免依赖额外颜色资源） -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
-            <solid android:color="@color/ledger_button_disabled" />
+            <solid android:color="#FFBDBDBD" />
             <corners android:radius="24dp" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/ledger_accent_pressed" />
+            <solid android:color="#FF1565C0" />
             <corners android:radius="24dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/ledger_accent" />
+            <solid android:color="#FF1E88E5" />
             <corners android:radius="24dp" />
         </shape>
     </item>

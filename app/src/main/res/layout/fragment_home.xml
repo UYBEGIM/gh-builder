@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- 卡片零：记账本入口（新功能） -->
+        <!-- 卡片零：记账本入口 -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.BuildDemo.Card"
             android:layout_width="match_parent"
@@ -27,7 +27,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/ledger_home_title"
+                    android:text="记账本"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -36,7 +36,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/ledger_home_desc"
+                    android:text="记录每天的收支，查看本月结余与明细"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
@@ -45,7 +45,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="@string/ledger_home_open" />
+                    android:text="打开记账本" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
