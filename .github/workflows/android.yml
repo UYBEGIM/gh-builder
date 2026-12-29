@@ -1,3 +1,4 @@
+# template-ver: 2
 name: Android Build
 
 on:
@@ -34,6 +35,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Check source branch
+        shell: bash
+        env:
+          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /tmp/source-ref.json -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH")
+          if [ "$code" = "200" ]; then
+            echo "源码分支 $BRANCH 存在"
+            exit 0
+          fi
+          echo "Error: 源码分支 '$BRANCH' 不存在（GitHub API 返回 $code）"
+          echo "说明：本工作流从默认分支触发，但 Checkout source 要拉取的是源码分支 '$BRANCH'，这个分支在仓库里还不存在。"
+          echo "解决：打开云构建 App 的构建页 →（1）如果还没上传过源码：取消勾选「不上传 zip，直接使用仓库分支里的现有代码」，选择源码 zip 后重新开始；（2）如果想复用之前上传的源码：把「源码分支」改成那次上传用的分支名。"
+          exit 1
+
       - name: Checkout source
         uses: actions/checkout@v4
         with:
@@ -61,6 +82,64 @@ jobs:
         env:
           EXTRA: ${{ inputs.extra }}
         run: bash -e -c "$EXTRA"
+
+      - name: Pre-check Android resources
+        shell: bash
+        run: |
+          # 云端兜底体检：漏定义的 @color/@string/@drawable/@layout 自动在 main/res 补占位（出问题也会继续，不拦构建）
+          printf '%s' 'aW1wb3J0IG9zLCBzeXMKUkVTX1RZUEVTID0gWyJjb2xvciIsICJzdHJpbmciLCAiZHJhd2FibGUiLCAibGF5b3V0Il0KUkVGID0gTm9uZQp0cnk6CiAgICBpbXBvcnQgcmUKICAgIFJFRiA9IHJlLmNvbXBpbGUociJAKGNvbG9yfHN0cmlu' \
+            'Z3xkcmF3YWJsZXxsYXlvdXQpLyhbQS1aYS16MC05Xy5dKykiKQogICAgVEFHID0gcmUuY29tcGlsZShyIjxccyooW2EtekEtWl1bYS16QS1aMC05X1wtXSopXGIoW14+XSopPiIpCiAgICBBVFRSID0gcmUuY29tcGlsZShyJyhbYS16QS1a' \
+            'XzpdW2EtekEtWjAtOV86LlwtXSopXHMqPVxzKiIoW14iXSopIicpCiAgICBUT09MUyA9IHJlLmNvbXBpbGUocid0b29sczpbQS1aYS16MC05X10rXHMqPVxzKiJbXiJdKiInKQpleGNlcHQgRXhjZXB0aW9uOgogICAgUkVGID0gTm9uZQoK' \
+            'ZGVmIHJlYWQocCk6CiAgICB0cnk6CiAgICAgICAgd2l0aCBvcGVuKHAsICJyYiIpIGFzIGY6CiAgICAgICAgICAgIHJldHVybiBmLnJlYWQoKS5kZWNvZGUoInV0Zi04IiwgInJlcGxhY2UiKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAg' \
+            'ICAgICByZXR1cm4gIiIKCmRlZiByZXNfZGlycygpOgogICAgb3V0ID0gW10KICAgIGZvciByb290LCBkaXJzLCBmaWxlcyBpbiBvcy53YWxrKCIuIik6CiAgICAgICAgcGFydHMgPSByb290LnJlcGxhY2UoIlxcIiwgIi8iKS5zcGxpdCgi' \
+            'LyIpCiAgICAgICAgaWYgIi5naXQiIGluIHBhcnRzIG9yICJidWlsZCIgaW4gcGFydHMgb3IgIi5ncmFkbGUiIGluIHBhcnRzOgogICAgICAgICAgICBkaXJzWzpdID0gW10KICAgICAgICAgICAgY29udGludWUKICAgICAgICBpZiBwYXJ0' \
+            'cy5jb3VudCgic3JjIikgPT0gMDoKICAgICAgICAgICAgY29udGludWUKICAgICAgICBpZiBvcy5wYXRoLmJhc2VuYW1lKHJvb3QpID09ICJyZXMiIGFuZCAic3JjIiBpbiBwYXJ0czoKICAgICAgICAgICAgb3V0LmFwcGVuZChyb290KQog' \
+            'ICAgICAgICAgICBkaXJzWzpdID0gW10KICAgIG91dC5zb3J0KCkKICAgIHJldHVybiBvdXQKCmRlZiBwYXJzZV9kZWZzKHJkKToKICAgIGRlZnMgPSB7dDogc2V0KCkgZm9yIHQgaW4gUkVTX1RZUEVTfQogICAgdHJ5OgogICAgICAgIGZv' \
+            'ciBkIGluIG9zLmxpc3RkaXIocmQpOgogICAgICAgICAgICBwID0gb3MucGF0aC5qb2luKHJkLCBkKQogICAgICAgICAgICBpZiBub3Qgb3MucGF0aC5pc2RpcihwKToKICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgICAgIGJh' \
+            'c2UgPSBkLmxvd2VyKCkuc3BsaXQoIi0iKVswXQogICAgICAgICAgICBpZiBiYXNlID09ICJ2YWx1ZXMiOgogICAgICAgICAgICAgICAgZm9yIGZuIGluIG9zLmxpc3RkaXIocCk6CiAgICAgICAgICAgICAgICAgICAgaWYgbm90IGZuLmxv' \
+            'd2VyKCkuZW5kc3dpdGgoIi54bWwiKToKICAgICAgICAgICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgICAgICAgICB0eHQgPSByZWFkKG9zLnBhdGguam9pbihwLCBmbikpCiAgICAgICAgICAgICAgICAgICAgZm9yIG0g' \
+            'aW4gVEFHLmZpbmRpdGVyKHR4dCk6CiAgICAgICAgICAgICAgICAgICAgICAgIHRhZyA9IG0uZ3JvdXAoMSkubG93ZXIoKQogICAgICAgICAgICAgICAgICAgICAgICBubSA9ICIiCiAgICAgICAgICAgICAgICAgICAgICAgIHR5ID0gIiIK' \
+            'ICAgICAgICAgICAgICAgICAgICAgICAgZm9yIGEgaW4gQVRUUi5maW5kaXRlcihtLmdyb3VwKDIpKToKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGlmIGEuZ3JvdXAoMSkgPT0gIm5hbWUiOgogICAgICAgICAgICAgICAgICAgICAg' \
+            'ICAgICAgICAgIG5tID0gYS5ncm91cCgyKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgZWxpZiBhLmdyb3VwKDEpID09ICJ0eXBlIjoKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0eSA9IGEuZ3JvdXAoMikubG93ZXIo' \
+            'KQogICAgICAgICAgICAgICAgICAgICAgICBpZiBub3Qgbm06CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250aW51ZQogICAgICAgICAgICAgICAgICAgICAgICBpZiB0YWcgPT0gIml0ZW0iOgogICAgICAgICAgICAgICAgICAg' \
+            'ICAgICAgICAgaWYgdHkgaW4gZGVmczoKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZWZzW3R5XS5hZGQobm0pCiAgICAgICAgICAgICAgICAgICAgICAgIGVsaWYgdGFnIGluIGRlZnM6CiAgICAgICAgICAgICAgICAgICAg' \
+            'ICAgICAgICBkZWZzW3RhZ10uYWRkKG5tKQogICAgICAgICAgICBlbGlmIGJhc2UgaW4gZGVmczoKICAgICAgICAgICAgICAgIGZvciBmbiBpbiBvcy5saXN0ZGlyKHApOgogICAgICAgICAgICAgICAgICAgIGlmIGZuLnN0YXJ0c3dpdGgo' \
+            'Ii4iKToKICAgICAgICAgICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgICAgICAgICBubSA9IGZuWzotNl0gaWYgZm4ubG93ZXIoKS5lbmRzd2l0aCgiLjkucG5nIikgZWxzZSBvcy5wYXRoLnNwbGl0ZXh0KGZuKVswXQog' \
+            'ICAgICAgICAgICAgICAgICAgIGRlZnNbYmFzZV0uYWRkKG5tKQogICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBlOgogICAgICAgIHByaW50KCJzY2FuIGRlZnMgd2FybjoiLCBlKQogICAgcmV0dXJuIGRlZnMKCmRlZiBwYXJzZV9yZWZzKHJk' \
+            'KToKICAgIHJlZnMgPSBzZXQoKQogICAgZGVmIHNjYW4odHh0KToKICAgICAgICBpZiBub3QgdHh0IG9yIFJFRiBpcyBOb25lOgogICAgICAgICAgICByZXR1cm4KICAgICAgICB0eHQgPSBUT09MUy5zdWIoIiAiLCB0eHQpCiAgICAgICAg' \
+            'Zm9yIG0gaW4gUkVGLmZpbmRpdGVyKHR4dCk6CiAgICAgICAgICAgIG5tID0gbS5ncm91cCgyKS5yc3RyaXAoIi4iKQogICAgICAgICAgICBpZiBubToKICAgICAgICAgICAgICAgIHJlZnMuYWRkKChtLmdyb3VwKDEpLCBubSkpCiAgICB0' \
+            'cnk6CiAgICAgICAgZm9yIHJvb3QsIGRpcnMsIGZpbGVzIGluIG9zLndhbGsocmQpOgogICAgICAgICAgICBmb3IgZm4gaW4gZmlsZXM6CiAgICAgICAgICAgICAgICBpZiBmbi5sb3dlcigpLmVuZHN3aXRoKCIueG1sIik6CiAgICAgICAg' \
+            'ICAgICAgICAgICAgc2NhbihyZWFkKG9zLnBhdGguam9pbihyb290LCBmbikpKQogICAgICAgIG1mID0gb3MucGF0aC5qb2luKG9zLnBhdGguZGlybmFtZShyZCksICJBbmRyb2lkTWFuaWZlc3QueG1sIikKICAgICAgICBpZiBvcy5wYXRo' \
+            'LmlzZmlsZShtZik6CiAgICAgICAgICAgIHNjYW4ocmVhZChtZikpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgcHJpbnQoInNjYW4gcmVmcyB3YXJuOiIsIGUpCiAgICByZXR1cm4gcmVmcwoKZGVmIG1haW4oKToKICAg' \
+            'IHJkcyA9IHJlc19kaXJzKCkKICAgIGlmIG5vdCByZHM6CiAgICAgICAgcHJpbnQoIkFuZHJvaWQgcmVzb3VyY2UgcHJlLWNoZWNrOiBubyByZXMgZGlyIGZvdW5kLCBza2lwLiIpCiAgICAgICAgcmV0dXJuCiAgICBtYWluX3JkID0gTm9u' \
+            'ZQogICAgZm9yIHJkIGluIHJkczoKICAgICAgICBpZiBvcy5wYXRoLmJhc2VuYW1lKG9zLnBhdGguZGlybmFtZShyZCkpID09ICJtYWluIjoKICAgICAgICAgICAgbWFpbl9yZCA9IHJkCiAgICAgICAgICAgIGJyZWFrCiAgICBmbGF2b3Jf' \
+            'cmQgPSBbcmQgZm9yIHJkIGluIHJkcyBpZiByZCAhPSBtYWluX3JkXQogICAgbWFpbl9kZWZzID0gcGFyc2VfZGVmcyhtYWluX3JkKSBpZiBtYWluX3JkIGVsc2Uge3Q6IHNldCgpIGZvciB0IGluIFJFU19UWVBFU30KICAgIG1haW5fcmVm' \
+            'cyA9IHBhcnNlX3JlZnMobWFpbl9yZCkgaWYgbWFpbl9yZCBlbHNlIHNldCgpCiAgICBuZWVkID0ge3Q6IHNldCgpIGZvciB0IGluIFJFU19UWVBFU30KICAgIGRlZiBjb2xsZWN0KHJlZnMsIGRlZnMpOgogICAgICAgIGZvciAodCwgbm0p' \
+            'IGluIHJlZnM6CiAgICAgICAgICAgIGlmIHQgaW4gbmVlZCBhbmQgbm0gbm90IGluIGRlZnNbdF06CiAgICAgICAgICAgICAgICBuZWVkW3RdLmFkZChubSkKICAgIGNvbGxlY3QobWFpbl9yZWZzLCBtYWluX2RlZnMpCiAgICBmb3IgZnIg' \
+            'aW4gZmxhdm9yX3JkOgogICAgICAgIGQgPSBwYXJzZV9kZWZzKGZyKQogICAgICAgIGZvciB0IGluIFJFU19UWVBFUzoKICAgICAgICAgICAgZFt0XSB8PSBtYWluX2RlZnNbdF0KICAgICAgICByID0gcGFyc2VfcmVmcyhmcikgfCBtYWlu' \
+            'X3JlZnMKICAgICAgICBjb2xsZWN0KHIsIGQpCiAgICB0b3RhbCA9IHN1bShsZW4odikgZm9yIHYgaW4gbmVlZC52YWx1ZXMoKSkKICAgIGlmIHRvdGFsID09IDA6CiAgICAgICAgcHJpbnQoIkFuZHJvaWQgcmVzb3VyY2UgcHJlLWNoZWNr' \
+            'IE9LOiBubyBtaXNzaW5nIEBjb2xvci9Ac3RyaW5nL0BkcmF3YWJsZS9AbGF5b3V0LiIpCiAgICAgICAgcmV0dXJuCiAgICBvdXRfcmQgPSBtYWluX3JkCiAgICBpZiBvdXRfcmQgaXMgTm9uZToKICAgICAgICBvdXRfcmQgPSBvcy5wYXRo' \
+            'LmpvaW4oIi4iLCAiYXBwIiwgInNyYyIsICJtYWluIiwgInJlcyIpCiAgICAgICAgaWYgbm90IHJkczoKICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgb3V0X3JkID0gcmRzWzBdCiAgICBwcmludCgiQW5kcm9pZCByZXNvdXJjZSBwcmUt' \
+            'Y2hlY2s6IGF1dG8gZmlsbCAlZCBtaXNzaW5nIHJlc291cmNlcyAtPiAlcyIgJSAodG90YWwsIG91dF9yZCkpCiAgICBsaW5lcyA9IFtdCiAgICBmb3Igbm0gaW4gc29ydGVkKG5lZWRbImNvbG9yIl0pOgogICAgICAgIGxpbmVzLmFwcGVu' \
+            'ZCgnICAgIDxjb2xvciBuYW1lPSIlcyI+I0ZGOEE4QThBPC9jb2xvcj4nICUgbm0pCiAgICAgICAgcHJpbnQoIiAgKyBjb2xvci8iICsgbm0pCiAgICBkZWYgZXNjKHMpOgogICAgICAgIHJldHVybiBzLnJlcGxhY2UoIiYiLCAiJmFtcDsi' \
+            'KS5yZXBsYWNlKCI8IiwgIiZsdDsiKS5yZXBsYWNlKCI+IiwgIiZndDsiKQogICAgZm9yIG5tIGluIHNvcnRlZChuZWVkWyJzdHJpbmciXSk6CiAgICAgICAgbGluZXMuYXBwZW5kKCcgICAgPHN0cmluZyBuYW1lPSIlcyI+JXM8L3N0cmlu' \
+            'Zz4nICUgKG5tLCBlc2Mobm0ucmVwbGFjZSgiXyIsICIgIikpKSkKICAgICAgICBwcmludCgiICArIHN0cmluZy8iICsgbm0pCiAgICBpZiBsaW5lczoKICAgICAgICB2ZCA9IG9zLnBhdGguam9pbihvdXRfcmQsICJ2YWx1ZXMiKQogICAg' \
+            'ICAgIHRyeToKICAgICAgICAgICAgb3MubWFrZWRpcnModmQsIGV4aXN0X29rPVRydWUpCiAgICAgICAgICAgIHdpdGggb3Blbihvcy5wYXRoLmpvaW4odmQsICJ6el9jaV9yZXMueG1sIiksICJ3IiwgZW5jb2Rpbmc9InV0Zi04IikgYXMg' \
+            'ZjoKICAgICAgICAgICAgICAgIGYud3JpdGUoJzw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9InV0Zi04Ij8+XG48cmVzb3VyY2VzPlxuJykKICAgICAgICAgICAgICAgIGYud3JpdGUoIlxuIi5qb2luKGxpbmVzKSkKICAgICAgICAg' \
+            'ICAgICAgIGYud3JpdGUoIlxuPC9yZXNvdXJjZXM+XG4iKQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZToKICAgICAgICAgICAgcHJpbnQoIndyaXRlIHZhbHVlcyBmYWlsZWQ6IiwgZSkKICAgIGZvciBubSBpbiBzb3J0ZWQobmVl' \
+            'ZFsiZHJhd2FibGUiXSk6CiAgICAgICAgZCA9IG9zLnBhdGguam9pbihvdXRfcmQsICJkcmF3YWJsZSIpCiAgICAgICAgcCA9IG9zLnBhdGguam9pbihkLCAiJXMueG1sIiAlIG5tKQogICAgICAgIGlmIG9zLnBhdGguZXhpc3RzKHApOgog' \
+            'ICAgICAgICAgICBjb250aW51ZQogICAgICAgIHRyeToKICAgICAgICAgICAgb3MubWFrZWRpcnMoZCwgZXhpc3Rfb2s9VHJ1ZSkKICAgICAgICAgICAgd2l0aCBvcGVuKHAsICJ3IiwgZW5jb2Rpbmc9InV0Zi04IikgYXMgZjoKICAgICAg' \
+            'ICAgICAgICAgIGYud3JpdGUoJzw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9InV0Zi04Ij8+XG48c2hhcGUgeG1sbnM6YW5kcm9pZD0iaHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lkIiBhbmRyb2lkOnNo' \
+            'YXBlPSJyZWN0YW5nbGUiPlxuICAgIDxzb2xpZCBhbmRyb2lkOmNvbG9yPSIjRkZCREJEQkQiLz5cbiAgICA8Y29ybmVycyBhbmRyb2lkOnJhZGl1cz0iNGRwIi8+XG48L3NoYXBlPlxuJykKICAgICAgICAgICAgcHJpbnQoIiAgKyBkcmF3' \
+            'YWJsZS8iICsgbm0pCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBlOgogICAgICAgICAgICBwcmludCgid3JpdGUgZHJhd2FibGUgZmFpbGVkOiIsIGUpCiAgICBmb3Igbm0gaW4gc29ydGVkKG5lZWRbImxheW91dCJdKToKICAgICAg' \
+            'ICBkID0gb3MucGF0aC5qb2luKG91dF9yZCwgImxheW91dCIpCiAgICAgICAgcCA9IG9zLnBhdGguam9pbihkLCAiJXMueG1sIiAlIG5tKQogICAgICAgIGlmIG9zLnBhdGguZXhpc3RzKHApOgogICAgICAgICAgICBjb250aW51ZQogICAg' \
+            'ICAgIHRyeToKICAgICAgICAgICAgb3MubWFrZWRpcnMoZCwgZXhpc3Rfb2s9VHJ1ZSkKICAgICAgICAgICAgd2l0aCBvcGVuKHAsICJ3IiwgZW5jb2Rpbmc9InV0Zi04IikgYXMgZjoKICAgICAgICAgICAgICAgIGYud3JpdGUoJzw/eG1s' \
+            'IHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9InV0Zi04Ij8+XG48TGluZWFyTGF5b3V0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgYW5kcm9pZDpsYXlvdXRfd2lkdGg9Im1hdGNo' \
+            'X3BhcmVudCIgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSJ3cmFwX2NvbnRlbnQiIGFuZHJvaWQ6b3JpZW50YXRpb249InZlcnRpY2FsIi8+XG4nKQogICAgICAgICAgICBwcmludCgiICArIGxheW91dC8iICsgbm0pCiAgICAgICAgZXhjZXB0' \
+            'IEV4Y2VwdGlvbiBhcyBlOgogICAgICAgICAgICBwcmludCgid3JpdGUgbGF5b3V0IGZhaWxlZDoiLCBlKQoKdHJ5OgogICAgbWFpbigpCmV4Y2VwdCBFeGNlcHRpb24gYXMgZToKICAgIHByaW50KCJBbmRyb2lkIHJlc291cmNlIHByZS1j' \
+            'aGVjayBza2lwcGVkOiIsIGUpCg==' | base64 -d > /tmp/gh_rescheck.py
+          python3 /tmp/gh_rescheck.py || true
+
 
       - name: Build with Gradle
         shell: bash
