@@ -30,6 +30,26 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
+      - name: Check source branch
+        shell: bash
+        env:
+          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /tmp/source-ref.json -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH")
+          if [ "$code" = "200" ]; then
+            echo "源码分支 $BRANCH 存在"
+            exit 0
+          fi
+          echo "Error: 源码分支 '$BRANCH' 不存在（GitHub API 返回 $code）"
+          echo "说明：本工作流从默认分支触发，但 Checkout source 要拉取的是源码分支 '$BRANCH'，这个分支在仓库里还不存在。"
+          echo "解决：打开云构建 App 的构建页 →（1）如果还没上传过源码：取消勾选「不上传 zip，直接使用仓库分支里的现有代码」，选择源码 zip 后重新开始；（2）如果想复用之前上传的源码：把「源码分支」改成那次上传用的分支名。"
+          exit 1
+
       - name: Checkout source
         uses: actions/checkout@v4
         with:
