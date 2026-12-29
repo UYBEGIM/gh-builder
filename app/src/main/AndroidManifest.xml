@@ -21,6 +21,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 记账本页面：从首页按钮进入 -->
+        <activity
+            android:name=".ledger.LedgerActivity"
+            android:exported="false"
+            android:label="@string/ledger_title"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

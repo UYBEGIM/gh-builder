@@ -43,6 +43,12 @@
     <string name="tasks_clear_confirm_msg">All %1$d tasks will be deleted permanently.</string>
     <string name="tasks_cleared">Cleared</string>
 
+    <!-- Task search / filter -->
+    <string name="tasks_search_hint">Search tasks…</string>
+    <string name="tasks_search_clear">Clear search</string>
+    <string name="tasks_search_empty">No tasks match \"%1$s\"</string>
+    <string name="tasks_search_result_fmt">%1$d of %2$d tasks shown</string>
+
     <string name="cancel">Cancel</string>
     <string name="close_btn">Close</string>
 

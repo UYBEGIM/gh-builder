@@ -3,6 +3,7 @@ package com.kiram.builddemo.core;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 任务仓库：纯 Java 的内存 + 文本存储逻辑，不依赖 Android API，
@@ -52,6 +53,24 @@ public final class TaskRepository {
     /** 全部任务（新添加的排最前面）。返回的是只读副本。 */
     public List<TaskItem> all() {
         return Collections.unmodifiableList(new ArrayList<>(items));
+    }
+
+    /**
+     * 按标题关键字过滤（忽略大小写与首尾空格）。
+     * 关键字为 null / 空白时返回全部任务。返回的是只读快照，不会随仓库变化而变。
+     */
+    public List<TaskItem> search(String keyword) {
+        if (keyword == null) return all();
+        String kw = keyword.trim();
+        if (kw.isEmpty()) return all();
+        String low = kw.toLowerCase(Locale.ROOT);
+        List<TaskItem> out = new ArrayList<>();
+        for (TaskItem it : items) {
+            if (it.title != null && it.title.toLowerCase(Locale.ROOT).contains(low)) {
+                out.add(it);
+            }
+        }
+        return Collections.unmodifiableList(out);
     }
 
     public TaskItem findById(int id) {

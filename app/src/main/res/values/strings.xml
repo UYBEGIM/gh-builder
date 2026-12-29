@@ -47,6 +47,12 @@
     <string name="tasks_clear_confirm_msg">会删除全部 %1$d 个任务，无法恢复。</string>
     <string name="tasks_cleared">已清空</string>
 
+    <!-- 任务搜索 / 筛选 -->
+    <string name="tasks_search_hint">搜索任务…</string>
+    <string name="tasks_search_clear">清除搜索</string>
+    <string name="tasks_search_empty">没有匹配「%1$s」的任务</string>
+    <string name="tasks_search_result_fmt">筛选出 %1$d 个任务（共 %2$d 个）</string>
+
     <!-- 通用按钮 -->
     <string name="cancel">取消</string>
     <string name="close_btn">关闭</string>

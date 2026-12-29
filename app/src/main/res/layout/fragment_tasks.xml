@@ -39,7 +39,23 @@
             android:text="@string/tasks_add" />
     </LinearLayout>
 
-    <!-- 空列表时的提示 -->
+    <!-- 搜索行：按标题关键字实时过滤 -->
+    <EditText
+        android:id="@+id/etSearchTasks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:hint="@string/tasks_search_hint"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLines="1"
+        android:minHeight="48dp"
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOnSurfaceVariant"
+        android:textSize="14sp" />
+
+    <!-- 空列表 / 搜索无结果时的提示 -->
     <TextView
         android:id="@+id/tvEmptyTasks"
         android:layout_width="match_parent"
@@ -55,7 +71,7 @@
         android:id="@+id/rvTasks"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingBottom="12dp" />

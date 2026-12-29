@@ -2,7 +2,9 @@ package com.kiram.builddemo.ui;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -30,9 +32,10 @@ import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
 
-/** 任务页：添加任务、勾选完成、查看详情、删除，数据保存在本机。 */
+/** 任务页：添加任务、搜索过滤、勾选完成、查看详情、删除，数据保存在本机。 */
 public class TasksFragment extends Fragment implements TaskAdapter.Listener {
     private EditText etTitle;
+    private EditText etSearch;
     private RecyclerView rv;
     private TextView tvEmpty;
     private TaskAdapter adapter;
@@ -49,6 +52,7 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
         super.onViewCreated(v, savedInstanceState);
         repo = ((DemoApp) requireActivity().getApplication()).repo();
         etTitle = v.findViewById(R.id.etTaskTitle);
+        etSearch = v.findViewById(R.id.etSearchTasks);
         rv = v.findViewById(R.id.rvTasks);
         tvEmpty = v.findViewById(R.id.tvEmptyTasks);
         MaterialButton btnAdd = v.findViewById(R.id.btnAddTask);
@@ -66,15 +70,35 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
             }
             return false;
         });
+
+        // 搜索框：输入即过滤（标题包含关键字），空关键字显示全部
+        if (etSearch != null) {
+            etSearch.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    reload();
+                }
+            });
+        }
         reload();
     }
 
     private void addTask() {
+        if (etTitle == null) return;
         String title = etTitle.getText() == null ? "" : etTitle.getText().toString().trim();
         if (TextUtils.isEmpty(title)) {
             Toast.makeText(requireContext(), R.string.tasks_input_empty, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (repo == null) return;
         repo.add(title);
         etTitle.setText("");
         hideKeyboard();
@@ -83,14 +107,21 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
     }
 
     private void reload() {
-        List<TaskItem> list = repo.all();
+        if (repo == null || adapter == null || rv == null || tvEmpty == null) return;
+        String kw = (etSearch == null || etSearch.getText() == null) ? "" : etSearch.getText().toString();
+        boolean searching = !TextUtils.isEmpty(kw.trim());
+        List<TaskItem> list = searching ? repo.search(kw) : repo.all();
         adapter.submit(list);
         boolean empty = list.isEmpty();
-        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (empty) {
+            tvEmpty.setText(searching ? R.string.tasks_search_empty : R.string.tasks_empty);
+        }
     }
 
     private void hideKeyboard() {
+        if (etTitle == null) return;
         InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(etTitle.getWindowToken(), 0);
     }
@@ -99,12 +130,14 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
 
     @Override
     public void onToggle(TaskItem item) {
+        if (item == null || repo == null) return;
         repo.toggle(item.id);
         reload();
     }
 
     @Override
     public void onOpen(TaskItem item) {
+        if (item == null || repo == null) return;
         final TaskItem cur = repo.findById(item.id);
         if (cur == null) {
             reload();
@@ -133,6 +166,7 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
 
     @Override
     public void onLongPress(TaskItem item) {
+        if (item == null || repo == null) return;
         final TaskItem cur = repo.findById(item.id);
         if (cur == null) {
             reload();
