@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 记账本专用颜色（浅色）。单独一个文件，避免改动原有 colors.xml。 -->
+<!-- 记账页浅色主题颜色：卡片背景、描边分隔线 -->
 <resources>
-    <color name="ledger_page_bg">#FFFFFFFF</color>
-    <color name="ledger_card_bg">#FFF7F5FB</color>
-    <color name="ledger_divider">#FFE3E0EC</color>
-    <color name="ledger_tag_bg">#336755A4</color>
-    <color name="ledger_text_primary">#FF1B1B1F</color>
-    <color name="ledger_text_secondary">#FF5A5A66</color>
-    <color name="ledger_accent">#FF6750A4</color>
-    <color name="ledger_income">#FF2E7D32</color>
-    <color name="ledger_expense">#FFD32F2F</color>
+    <color name="ledger_card_bg">#FFFFFFFF</color>
+    <color name="ledger_divider">#FFE3E3E8</color>
 </resources>
