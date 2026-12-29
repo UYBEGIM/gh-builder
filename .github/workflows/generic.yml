@@ -1,0 +1,45 @@
+name: Generic Command
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: '源码分支'
+        required: false
+        default: 'build-src'
+      command:
+        description: '要执行的 shell 命令'
+        required: true
+        default: 'echo hello'
+      output_path:
+        description: '要上传为产物的路径（默认 output）'
+        required: false
+        default: 'output'
+
+jobs:
+  run:
+    name: Run command
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Run command
+        shell: bash
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: |
+          set -e
+          bash -e -c "$COMMAND"
+
+      - name: Upload output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generic-output
+          path: ${{ inputs.output_path }}
+          if-no-files-found: ignore
+          retention-days: 7
