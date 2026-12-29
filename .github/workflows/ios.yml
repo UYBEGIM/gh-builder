@@ -1,0 +1,187 @@
+name: iOS Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: '源码分支（App 会自动上传 zip 到这个分支）'
+        required: false
+        default: 'build-src'
+      scheme:
+        description: 'Xcode Scheme（留空自动取第一个）'
+        required: false
+        default: ''
+      configuration:
+        description: '构建配置'
+        required: false
+        default: 'Release'
+      sign:
+        description: '是否签名（true/false，默认 false 出未签名 ipa）'
+        required: false
+        default: 'false'
+      extra:
+        description: '构建前附加命令（可留空）'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    name: iOS Build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          sw_vers
+
+      - name: Extra commands
+        if: ${{ inputs.extra != '' }}
+        shell: bash
+        env:
+          EXTRA: ${{ inputs.extra }}
+        run: bash -e -c "$EXTRA"
+
+      - name: Generate Xcode project (XcodeGen / CocoaPods)
+        shell: bash
+        run: |
+          set -e
+          if [ -f project.yml ] || [ -f project.yaml ] || find . -maxdepth 2 -name 'project.yml' | grep -q .; then
+            if ! command -v xcodegen >/dev/null 2>&1; then
+              brew install xcodegen
+            fi
+            if [ -f project.yml ] || [ -f project.yaml ]; then
+              xcodegen generate
+            else
+              (cd "$(dirname "$(find . -maxdepth 2 -name 'project.yml' | head -1)")" && xcodegen generate)
+            fi
+          fi
+          if [ -f Podfile ] || find . -maxdepth 2 -name Podfile | grep -q .; then
+            if ! command -v pod >/dev/null 2>&1; then
+              sudo gem install cocoapods
+            fi
+            if [ -f Podfile ]; then pod install; else (cd "$(dirname "$(find . -maxdepth 2 -name Podfile | head -1)")" && pod install); fi
+          fi
+
+      - name: Import signing certificate and profile
+        if: ${{ inputs.sign == 'true' }}
+        shell: bash
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -e
+          if [ -z "$BUILD_CERTIFICATE_BASE64" ] || [ -z "$PROVISIONING_PROFILE_BASE64" ]; then
+            echo "::error::启用签名需要在仓库 Settings > Secrets 里配置 BUILD_CERTIFICATE_BASE64、P12_PASSWORD、PROVISIONING_PROFILE_BASE64（以及 TEAM_ID）"
+            exit 1
+          fi
+          CERT_PATH=$RUNNER_TEMP/cert.p12
+          PROFILE_PATH=$RUNNER_TEMP/profile.mobileprovision
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          echo -n "$PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+          security create-keychain -p "$P12_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$P12_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$P12_PASSWORD" "$KEYCHAIN_PATH"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
+          security cms -D -i "$PROFILE_PATH" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$RUNNER_TEMP/profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$RUNNER_TEMP/profile.plist")
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+
+      - name: Build unsigned (CODE_SIGNING_ALLOWED=NO)
+        if: ${{ inputs.sign != 'true' }}
+        shell: bash
+        env:
+          SCHEME_IN: ${{ inputs.scheme }}
+          CONFIGURATION: ${{ inputs.configuration }}
+        run: |
+          set -eo pipefail
+          WORKSPACE=$(find . -maxdepth 3 -name '*.xcworkspace' -not -path '*/Pods/*' -not -path './build/*' | head -1)
+          PROJECT=$(find . -maxdepth 3 -name '*.xcodeproj' -not -path '*/Pods/*' -not -path './build/*' | head -1)
+          if [ -n "$WORKSPACE" ]; then
+            PROJARG="-workspace $WORKSPACE"
+            LISTARG="-workspace $WORKSPACE"
+          elif [ -n "$PROJECT" ]; then
+            PROJARG="-project $PROJECT"
+            LISTARG="-project $PROJECT"
+          else
+            echo "::error::没有找到 .xcodeproj 或 .xcworkspace（也没有 project.yml 可生成）"; exit 1
+          fi
+          SCHEME="$SCHEME_IN"
+          if [ -z "$SCHEME" ]; then
+            SCHEME=$(xcodebuild -list -json $LISTARG | python3 -c "import sys,json; print(json.load(sys.stdin)['workspace' if 'workspace' in sys.argv[1] else 'project']['schemes'][0])" "$WORKSPACE" 2>/dev/null || true)
+          fi
+          if [ -z "$SCHEME" ]; then SCHEME=$(xcodebuild -list $LISTARG 2>/dev/null | sed -n '/Schemes:/,/^$/p' | grep -v 'Schemes:' | head -1 | xargs || true); fi
+          echo "Scheme=$SCHEME Workspace=$WORKSPACE Project=$PROJECT"
+          xcodebuild $PROJARG -scheme "$SCHEME" -configuration "$CONFIGURATION" -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build/DerivedData" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" build
+
+      - name: Build signed archive
+        if: ${{ inputs.sign == 'true' }}
+        shell: bash
+        env:
+          SCHEME_IN: ${{ inputs.scheme }}
+          CONFIGURATION: ${{ inputs.configuration }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -eo pipefail
+          if [ -z "$TEAM_ID" ]; then echo "::error::启用签名还需要配置 Secrets TEAM_ID"; exit 1; fi
+          WORKSPACE=$(find . -maxdepth 3 -name '*.xcworkspace' -not -path '*/Pods/*' -not -path './build/*' | head -1)
+          PROJECT=$(find . -maxdepth 3 -name '*.xcodeproj' -not -path '*/Pods/*' -not -path './build/*' | head -1)
+          if [ -n "$WORKSPACE" ]; then PROJARG="-workspace $WORKSPACE"; LISTARG="-workspace $WORKSPACE"; elif [ -n "$PROJECT" ]; then PROJARG="-project $PROJECT"; LISTARG="-project $PROJECT"; else echo "::error::没有找到 Xcode 工程"; exit 1; fi
+          SCHEME="$SCHEME_IN"
+          if [ -z "$SCHEME" ]; then SCHEME=$(xcodebuild -list $LISTARG 2>/dev/null | sed -n '/Schemes:/,/^$/p' | grep -v 'Schemes:' | head -1 | xargs || true); fi
+          xcodebuild $PROJARG -scheme "$SCHEME" -configuration "$CONFIGURATION" -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/build/App.xcarchive" -derivedDataPath "$PWD/build/DerivedData" DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE="$PROFILE_UUID" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" archive
+          APP_PATH=$(find "$PWD/build/App.xcarchive/Products/Applications" -maxdepth 2 -name '*.app' | head -1)
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>development</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          PLIST
+          mkdir -p build/export
+          xcodebuild -exportArchive -archivePath "$PWD/build/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$PWD/build/export"
+
+      - name: Package IPA
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p build/out
+          SIGNED_IPA=$(find build/export -maxdepth 1 -name '*.ipa' 2>/dev/null | head -1 || true)
+          if [ -n "$SIGNED_IPA" ]; then
+            cp "$SIGNED_IPA" build/out/ios-signed.ipa
+          else
+            APP_PATH=$(find build/DerivedData/Build/Products -maxdepth 3 -name '*.app' -type d | head -1)
+            if [ -z "$APP_PATH" ]; then echo "::error::没有找到编译出的 .app"; find build -maxdepth 4 -type d | head -50; exit 1; fi
+            rm -rf build/Payload
+            mkdir -p build/Payload
+            cp -R "$APP_PATH" build/Payload/
+            (cd build && zip -qry out/ios-unsigned.ipa Payload)
+          fi
+          ls -lh build/out
+
+      - name: Upload IPA artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: build/out/*.ipa
+          if-no-files-found: error
+          retention-days: 14
