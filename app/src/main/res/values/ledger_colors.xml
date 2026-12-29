@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 记账本页面配色（浅色）。所有条目在 values-night/ledger_colors.xml 里都有对应定义。 -->
+<!-- 记账本专用颜色（浅色）：卡片底色 / 分割线 / 收入绿 / 支出红。深色版本在 values-night/ledger_colors.xml -->
 <resources>
-    <color name="ledger_bg">#FFF6F6F9</color>
     <color name="ledger_card_bg">#FFFFFFFF</color>
-    <color name="ledger_divider">#FFE3E1E6</color>
-    <color name="ledger_text_primary">#FF1C1B1F</color>
-    <color name="ledger_text_secondary">#FF5B5560</color>
+    <color name="ledger_divider">#FFE2E2E2</color>
     <color name="ledger_income">#FF2E7D32</color>
     <color name="ledger_expense">#FFD32F2F</color>
-    <color name="ledger_accent">#FF6755A4</color>
 </resources>

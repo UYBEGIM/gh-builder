@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 记账本主界面布局：顶部返回栏 + 本月汇总卡片 + 筛选 + 账目列表 + 底部「记一笔」按钮 -->
+<!-- 记账本主界面布局：顶部返回栏 + 本月汇总卡片 + 筛选/统计 + 账目列表 + 底部「记一笔」按钮 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -147,7 +147,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- 筛选：全部 / 收入 / 支出 -->
+    <!-- 筛选：全部 / 收入 / 支出 + 「本月统计」入口按钮 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -171,6 +171,23 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:minHeight="48dp" />
+
+        <!-- 本月分类统计入口：LedgerActivity 会 findViewById(R.id.btnStats) -->
+        <TextView
+            android:id="@+id/btnStats"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_category_tag"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="40dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:text="本月统计"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <!-- 账目列表 + 空状态提示 -->
