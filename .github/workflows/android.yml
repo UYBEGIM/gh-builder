@@ -1,0 +1,133 @@
+name: Android Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: '源码分支（App 会自动上传 zip 到这个分支）'
+        required: false
+        default: 'build-src'
+      module:
+        description: 'Gradle 模块名（留空=根项目，例如 app）'
+        required: false
+        default: ''
+      task:
+        description: 'Gradle 任务，默认 assembleDebug'
+        required: false
+        default: 'assembleDebug'
+      java_version:
+        description: 'JDK 版本'
+        required: false
+        default: '17'
+      extra:
+        description: '构建前附加命令（可留空）'
+        required: false
+        default: ''
+      artifact_path:
+        description: '额外产物路径（可留空，默认自动收集 APK）'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    name: Android Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java_version }}
+
+      - name: Show environment
+        shell: bash
+        run: |
+          java -version
+          echo "ANDROID_HOME=${ANDROID_HOME:-}"
+          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}" 2>/dev/null | head -20 || true
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Extra commands
+        if: ${{ inputs.extra != '' }}
+        shell: bash
+        env:
+          EXTRA: ${{ inputs.extra }}
+        run: bash -e -c "$EXTRA"
+
+      - name: Build with Gradle
+        shell: bash
+        env:
+          MODULE: ${{ inputs.module }}
+          TASK: ${{ inputs.task }}
+        run: |
+          set -e
+          # 没有 Gradle 工程文件时跳过 Gradle（例如自写 build.sh 的项目，把编译命令写进 extra 即可）
+          if [ ! -f gradlew ] && [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ] && [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
+            echo "未检测到 Gradle 项目，跳过 Gradle 构建步骤（如果 extra 里已经有编译脚本，这是正常的）"
+            exit 0
+          fi
+          MODULE="${MODULE#:}"; MODULE="${MODULE%:}"
+          if [[ "$TASK" == :* ]]; then
+            TASK_ARG="$TASK"
+          elif [ -n "$MODULE" ]; then
+            TASK_ARG=":$MODULE:$TASK"
+          else
+            TASK_ARG="$TASK"
+          fi
+          echo "Gradle task: $TASK_ARG"
+
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            GRADLE_CMD="./gradlew"
+          else
+            echo "未找到 gradlew，改用系统 Gradle"
+            if ! command -v gradle >/dev/null 2>&1; then
+              curl -sL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+              unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+              export PATH="/tmp/gradle-dist/gradle-8.7/bin:$PATH"
+            fi
+            GRADLE_CMD="gradle"
+          fi
+
+          yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          $GRADLE_CMD "$TASK_ARG" --stacktrace --no-daemon
+
+      - name: Collect APK
+        id: collect
+        shell: bash
+        env:
+          EXTRA_PATH: ${{ inputs.artifact_path }}
+        run: |
+          set -e
+          rm -rf /tmp/artifacts && mkdir -p /tmp/artifacts
+          # 1) 标准 Gradle 输出：**/build/outputs/apk/**/*.apk
+          find . -type f -path "*/build/outputs/apk/*" -name "*.apk" -exec cp --parents {} /tmp/artifacts/ \; 2>/dev/null || true
+          # 2) 自定义产物路径（文件或目录），例如自写 build.sh 的输出
+          if [ -n "$EXTRA_PATH" ] && [ -e "$EXTRA_PATH" ]; then
+            cp -r --parents "$EXTRA_PATH" /tmp/artifacts/ 2>/dev/null || cp -r "$EXTRA_PATH" /tmp/artifacts/ || true
+          fi
+          # 3) 工作区里其它位置的 apk（排除 .git、build/intermediates）
+          if [ "$(find /tmp/artifacts -type f -name '*.apk' | wc -l)" -eq 0 ]; then
+            find . -type f -name "*.apk" -not -path "./.git/*" -not -path "*/intermediates/*" -exec cp --parents {} /tmp/artifacts/ \; 2>/dev/null || true
+          fi
+          COUNT=$(find /tmp/artifacts -type f | wc -l)
+          echo "收集到 $COUNT 个产物文件："
+          find /tmp/artifacts -type f | head -50
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        if: steps.collect.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: /tmp/artifacts
+          if-no-files-found: error
+          retention-days: 14
