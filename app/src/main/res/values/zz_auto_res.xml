@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 云构建 App 自动补全的占位资源（AI 漏写的颜色/文字等），可放心改成自己的值 -->
-<resources>
-    <color name="ledger_accent_pressed">#FF3E57C9</color>
-    <color name="ledger_button_disabled">#FFBFC4CE</color>
-    <color name="ledger_tag_bg">#FFF3E6C8</color>
-</resources>

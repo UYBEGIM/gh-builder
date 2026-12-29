@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- pro 渠道覆盖应用名（资源合并时渠道目录优先级高于 main） -->
-    <string name="app_name">云构建示例 Pro</string>
-</resources>

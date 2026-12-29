@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 记账本专用颜色（深色） -->
-<resources>
-    <color name="ledger_card_bg">#FF1E1E1E</color>
-    <color name="ledger_divider">#FF3A3A3A</color>
-    <color name="ledger_income">#FF66BB6A</color>
-    <color name="ledger_expense">#FFEF5350</color>
-</resources>

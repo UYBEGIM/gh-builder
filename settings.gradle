@@ -13,6 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'BuildDemo'
+rootProject.name = 'MyApp'
 include ':app'
-include ':core'

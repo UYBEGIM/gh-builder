@@ -1,13 +1,6 @@
-# Gradle / Android 构建产物
 .gradle/
 build/
 app/build/
-core/build/
-local.properties
 *.iml
 .idea/
-captures/
-.externalNativeBuild/
-.cxx/
-# 打包给云构建用的 zip 不要提交
-*.zip
+local.properties
