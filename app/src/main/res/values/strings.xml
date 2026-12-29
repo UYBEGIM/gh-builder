@@ -11,7 +11,7 @@
     <string name="home_build_fmt">渠道 %1$s · 类型 %2$s</string>
     <string name="home_edition_free">Free 版（基础功能）</string>
     <string name="home_edition_pro">Pro 版（全部功能）</string>
-    <string name="home_core_fmt">core 库 %1$s</string>
+    <string name="home_core_fmt">core 库版本 %1$s</string>
     <string name="home_tip_title">今日提示</string>
     <string name="home_next_tip">换一条</string>
     <string name="home_stats_title">任务进度</string>
@@ -19,12 +19,12 @@
     <string name="home_stat_done">已完成</string>
     <string name="home_stat_todo">待完成</string>
     <string name="home_progress_fmt">已完成 %1$d%%</string>
-    <string name="home_empty_hint">还没有任务，去任务页添加一条吧。</string>
+    <string name="home_empty_hint">还没有任务，去「任务」页添加一条吧。</string>
     <string name="home_go_tasks">去添加任务</string>
 
-    <string name="tasks_input_hint">输入任务内容…</string>
+    <string name="tasks_input_hint">输入一条任务…</string>
     <string name="tasks_add">添加</string>
-    <string name="tasks_empty">还没有任务，点上方输入框添加</string>
+    <string name="tasks_empty">还没有任务，先在上面添加一条</string>
     <string name="tasks_input_empty">请先输入任务内容</string>
     <string name="tasks_added">已添加</string>
     <string name="tasks_deleted">已删除</string>
@@ -38,16 +38,16 @@
     <string name="tasks_action_toggle_todo">标记为未完成</string>
     <string name="tasks_action_delete">删除</string>
     <string name="tasks_delete_confirm_title">删除这条任务？</string>
-    <string name="tasks_delete_confirm_msg">任务「%1$s」将被永久删除。</string>
+    <string name="tasks_delete_confirm_msg">\"%1$s\" 删除后无法恢复。</string>
     <string name="tasks_clear_confirm_title">清空全部任务？</string>
-    <string name="tasks_clear_confirm_msg">共 %1$d 条任务将被永久删除。</string>
+    <string name="tasks_clear_confirm_msg">全部 %1$d 条任务将被永久删除。</string>
     <string name="tasks_cleared">已清空</string>
 
-    <!-- 任务搜索 / 筛选 -->
+    <!-- 任务搜索 / 过滤 -->
     <string name="tasks_search_hint">搜索任务…</string>
-    <string name="tasks_search_clear">清除搜索</string>
-    <string name="tasks_search_empty">没有匹配「%1$s」的任务</string>
-    <string name="tasks_search_result_fmt">共 %2$d 条，显示 %1$d 条</string>
+    <string name="tasks_search_clear">清空搜索</string>
+    <string name="tasks_search_empty">没有匹配 \"%1$s\" 的任务</string>
+    <string name="tasks_search_result_fmt">已显示 %1$d / %2$d 条任务</string>
 
     <string name="cancel">取消</string>
     <string name="close_btn">关闭</string>
@@ -57,27 +57,27 @@
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
-    <string name="settings_theme_hint">切换后界面会立即重建生效，选择会保存在本机。</string>
+    <string name="settings_theme_hint">切换后界面会立即按新主题重绘，选择结果保存在本机。</string>
     <string name="settings_build_title">构建信息</string>
     <string name="settings_data_title">数据</string>
     <string name="settings_seed">恢复示例任务</string>
-    <string name="settings_seed_confirm">当前任务会被清空，然后写入 3 条示例任务。</string>
+    <string name="settings_seed_confirm">当前任务会被清空，并重新写入 3 条示例任务。</string>
     <string name="settings_seed_confirm_ok">恢复</string>
-    <string name="settings_seed_done">已写入 3 条示例任务</string>
+    <string name="settings_seed_done">已恢复 3 条示例任务</string>
     <string name="settings_clear">清空全部任务</string>
     <string name="settings_about_title">关于</string>
-    <string name="settings_about_body_fmt">%1$s v%2$s\n一个可直接在云构建里编出 APK 的完整 Android 示例工程。\n• 多模块：app + core\n• 两个渠道：free / pro\n• 深浅色主题、多语言、列表与本地存储\n• 单元测试、R8 混淆、release 签名\n由 GitHub Actions 在线构建。</string>
+    <string name="settings_about_body_fmt">%1$s v%2$s\n一个用于云构建的完整 Android 示例工程。\n• 多模块：app + core\n• 两个渠道：free / pro\n• 深浅色主题、多语言、列表与本地存储\n• 单元测试、R8 混淆、release 签名\n由 GitHub Actions 在线构建。</string>
 
-    <string name="sample_task_1">阅读工程里的 README.md</string>
+    <string name="sample_task_1">读一遍工程里的 README.md</string>
     <string name="sample_task_2">把源码 zip 上传到云构建并开始构建</string>
     <string name="sample_task_3">下载 APK 并安装到手机上</string>
 
     <string-array name="tips">
-        <item>先跑 assembleDebug，能编过再考虑 release。</item>
-        <item>不要把 build/、.gradle/、.git/ 打进 zip，又大又没用。</item>
-        <item>如果所有文件都在同一个顶层目录里，云构建会自动把这层目录去掉。</item>
-        <item>release 包必须配置签名，否则 Gradle 会直接失败。</item>
-        <item>构建失败时打开日志，搜 error 或 FAILURE 关键字。</item>
-        <item>私有仓库的 macOS 分钟数按 10 倍计费，iOS 构建要省着用。</item>
+        <item>先跑 assembleDebug，编过了再考虑 release。</item>
+        <item>不要把 build/、.gradle/、.git/ 打进源码 zip，又大又没用。</item>
+        <item>如果所有文件都在同一层目录里，云构建会自动去掉这层目录。</item>
+        <item>release 包需要配置签名，否则 Gradle 会拒绝打包。</item>
+        <item>构建失败时打开日志，找带 error 或 FAILURE 的那几行。</item>
+        <item>私有仓库的 macOS 分钟按 10 倍计费，iOS 构建要省着用。</item>
     </string-array>
 </resources>

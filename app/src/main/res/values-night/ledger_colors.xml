@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 记账本专用颜色（深色）。同名覆盖 values/ledger_colors.xml 中的值。 -->
+<resources>
+    <color name="ledger_page_bg">#FF121216</color>
+    <color name="ledger_card_bg">#FF23232B</color>
+    <color name="ledger_divider">#FF3A3A44</color>
+    <color name="ledger_tag_bg">#446755A4</color>
+    <color name="ledger_text_primary">#FFECECF1</color>
+    <color name="ledger_text_secondary">#FFB4B4BF</color>
+    <color name="ledger_accent">#FFD0BCFF</color>
+    <color name="ledger_income">#FF81C784</color>
+    <color name="ledger_expense">#FFEF9A9A</color>
+</resources>

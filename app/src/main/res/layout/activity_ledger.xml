@@ -21,21 +21,22 @@
             android:id="@+id/btnBack"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_category_tag"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:minWidth="56dp"
-            android:minHeight="48dp"
+            android:minHeight="40dp"
             android:paddingLeft="12dp"
             android:paddingRight="12dp"
             android:text="返回"
             android:textColor="?attr/colorPrimary"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
+            android:layout_marginStart="10dp"
             android:text="记账本"
             android:textColor="?attr/colorOnSurface"
             android:textSize="18sp"
@@ -65,6 +66,7 @@
                 android:id="@+id/tvMonth"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:text="本月"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
@@ -145,14 +147,30 @@
     </com.google.android.material.card.MaterialCardView>
 
     <!-- 筛选：全部 / 收入 / 支出 -->
-    <Spinner
-        android:id="@+id/spFilter"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
         android:layout_marginTop="10dp"
         android:layout_marginRight="16dp"
-        android:minHeight="48dp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="筛选"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+
+        <Spinner
+            android:id="@+id/spFilter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:minHeight="48dp" />
+    </LinearLayout>
 
     <!-- 账目列表 + 空状态提示 -->
     <FrameLayout
