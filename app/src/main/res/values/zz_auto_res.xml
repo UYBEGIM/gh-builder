@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 云构建 App 自动补全的占位资源（AI 漏写的颜色/文字等），可放心改成自己的值 -->
-<resources>
-    <color name="cardShadow">#FFFFFFFF</color>
-    <color name="ghostFill">#FF4F6BED</color>
-    <color name="ghostStroke">#FFE0E4EC</color>
-    <color name="inputBg">#FFF6F7FB</color>
-</resources>

@@ -1,28 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主题色 -->
     <color name="primary">#FF4F6BED</color>
-    <color name="primaryDark">#FF3B54D6</color>
-    <color name="primaryLight">#FF7CA0FF</color>
-
-    <!-- 页面与卡片 -->
-    <color name="bg">#FFF4F6FC</color>
-    <color name="card">#FFFFFFFF</color>
-    <color name="line">#FFE3E6ED</color>
-
-    <!-- 文字 -->
+    <color name="bg">#FFF6F7FB</color>
     <color name="text">#FF1B1D22</color>
-    <color name="textSub">#FF6B7280</color>
-    <color name="textHint">#FF9AA1AE</color>
-
-    <!-- 温度 -->
-    <color name="tempHigh">#FFE4572E</color>
-    <color name="tempLow">#FF2E86E4</color>
-
-    <!-- 通用 -->
-    <color name="white">#FFFFFFFF</color>
-    <color name="white_70">#B3FFFFFF</color>
-    <color name="transparent">#00000000</color>
-    <color name="shadow">#14000000</color>
-    <color name="chip">#1A4F6BED</color>
 </resources>
