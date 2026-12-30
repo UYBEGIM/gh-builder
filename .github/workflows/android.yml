@@ -1,4 +1,4 @@
-# template-ver: 3
+# template-ver: 4
 name: Android Build
 
 on:
@@ -189,13 +189,287 @@ jobs:
           python3 /tmp/gh_rescheck.py || true
 
 
+      - name: Preflight Android sanity check
+        shell: bash
+        run: |
+          # 云端兜底（template-ver 4）：在编译前自动修掉 AI 生成工程里最常见的几类问题
+          # ① androidx/material 引用但没写依赖 -> 自动补依赖 + useAndroidX + google() 仓库
+          # ② AndroidManifest 组件缺 android:exported -> 自动补
+          # ③ strings.xml 里未转义 & ' 和多个非位置化 %s -> 自动修
+          # ④ java/kt 声明的 package 与目录不一致 -> 移到正确目录
+          python3 - <<'PY'
+          import os, re, sys
+
+          def read(p):
+              try:
+                  with open(p, 'rb') as f:
+                      return f.read().decode('utf-8', 'replace')
+              except Exception:
+                  return ''
+
+          def write(p, s):
+              try:
+                  with open(p, 'w', encoding='utf-8') as f:
+                      f.write(s)
+              except Exception as e:
+                  print('  write warn:', p, e)
+
+          def listdir_safe(d):
+              try: return sorted(os.listdir(d))
+              except Exception: return []
+
+          def isdir(p): return os.path.isdir(p)
+          def isfile(p): return os.path.isfile(p)
+
+          SKIP = {'.git', 'build', '.gradle', '.idea', 'node_modules', '.cxx'}
+
+          def walk(exts):
+              for root, dirs, files in os.walk('.'):
+                  dirs[:] = sorted([d for d in dirs if d not in SKIP])
+                  for fn in files:
+                      if any(fn.endswith(e) for e in exts):
+                          yield os.path.join(root, fn)
+
+          def find_gradle_root():
+              if any(isfile(x) for x in ('settings.gradle', 'settings.gradle.kts', 'gradlew', 'build.gradle', 'build.gradle.kts')):
+                  return '.'
+              for d in listdir_safe('.'):
+                  if d.startswith('.') or not isdir(d): continue
+                  if any(isfile(os.path.join(d, x)) for x in ('settings.gradle', 'settings.gradle.kts', 'gradlew', 'build.gradle', 'build.gradle.kts')):
+                      return d
+              return '.'
+
+          root = find_gradle_root()
+          if root != '.':
+              os.chdir(root)
+              print('Gradle 根目录在子目录：' + root)
+          print('Preflight: cwd=' + os.getcwd())
+
+          # ---------- 1) 扫描源码里是否引用了 androidx / material / AppCompat ----------
+          need_appcompat = False
+          need_material = False
+          ref_androidx = False
+          for p in walk(('.gradle', '.kts', '.java', '.kt', '.xml')):
+              if os.path.getsize(p) > 1024 * 1024: continue
+              t = read(p)
+              if 'androidx.' in t: ref_androidx = True
+              if 'com.google.android.material' in t or 'Theme.Material3' in t or 'Theme.MaterialComponents' in t: need_material = True
+              if 'androidx.appcompat' in t or 'Theme.AppCompat' in t or 'AppCompatActivity' in t: need_appcompat = True
+          if need_material:
+              need_appcompat = True
+          use_androidx = ref_androidx or need_material or need_appcompat
+          print('Preflight: androidx=%s appcompat=%s material=%s' % (use_androidx, need_appcompat, need_material))
+
+          # ---------- 2) gradle.properties ----------
+          props_want = {}
+          if use_androidx:
+              props_want['android.useAndroidX'] = 'true'
+          props_want['android.nonTransitiveRClass'] = 'false'
+          gp = 'gradle.properties'
+          lines = read(gp).split('\n') if isfile(gp) else []
+          def set_prop(lines, k, v):
+              done = False
+              out = []
+              for ln in lines:
+                  if re.match(r'^\s*' + re.escape(k) + r'\s*[=:]', ln):
+                      if not done:
+                          out.append(k + '=' + v)
+                          done = True
+                      continue
+                  out.append(ln)
+              if not done:
+                  out.append(k + '=' + v)
+              return out
+          for k, v in props_want.items():
+              lines = set_prop(lines, k, v)
+          if not any(re.match(r'^\s*org\.gradle\.jvmargs\s*[=:]', x) for x in lines):
+              lines.append('org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8')
+          write(gp, '\n'.join(lines).rstrip('\n') + '\n')
+          print('Preflight: gradle.properties 已更新')
+
+          # ---------- 3) 模块依赖 ----------
+          def gradle_files():
+              return [p for p in walk(('.gradle', '.gradle.kts')) if os.path.basename(p) in ('build.gradle', 'build.gradle.kts')]
+
+          def is_android_module(p, t):
+              # 根 build.gradle 里 plugins { id 'com.android.application' version 'x' apply false } 只是声明插件版本，不是模块
+              has_id = re.search(r"id\s*\(?\s*['\"]com\.android\.(application|library)['\"]", t) is not None
+              has_apply = ('apply plugin' in t and 'com.android' in t)
+              if not (has_id or has_apply):
+                  return False
+              if has_id and 'apply false' in t and not has_apply and 'plugins {' in t and t.count('apply false') >= 1 and 'android {' not in t:
+                  return False
+              # 必须有源码或资源目录，或者是根目录单模块工程
+              d = os.path.dirname(p) or '.'
+              if d == '.':
+                  return isdir('src') or isdir('app/src')
+              return True
+
+          def module_refs(p):
+              d = os.path.dirname(p) or '.'
+              hits = set()
+              for root, dirs, files in os.walk(d):
+                  dirs[:] = [x for x in dirs if x not in SKIP]
+                  for fn in files:
+                      if not fn.endswith(('.java', '.kt', '.xml')): continue
+                      fp = os.path.join(root, fn)
+                      try:
+                          if os.path.getsize(fp) > 1024 * 1024: continue
+                          t = read(fp)
+                      except Exception:
+                          continue
+                      if 'androidx.appcompat' in t or 'Theme.AppCompat' in t or 'AppCompatActivity' in t: hits.add('appcompat')
+                      if 'com.google.android.material' in t or 'Theme.Material3' in t or 'Theme.MaterialComponents' in t: hits.add('material')
+                      if 'androidx.' in t: hits.add('androidx')
+              return hits
+
+          modules = []
+          for p in gradle_files():
+              t = read(p)
+              if is_android_module(p, t):
+                  modules.append((p, t))
+
+          def add_dep(p, t, coord):
+              groovy = not p.endswith('.kts')
+              line = ('    implementation("%s")\n' % coord) if not groovy else ("    implementation '%s'\n" % coord)
+              m = re.search(r'dependencies\s*\{\s*\n', t)
+              if m:
+                  return t[:m.end()] + line + t[m.end():]
+              return t.rstrip('\n') + '\n\ndependencies {\n' + line + '}\n'
+
+          for p, t in modules:
+              changed = False
+              low = t
+              hits = module_refs(p)
+              if 'appcompat' in hits and 'androidx.appcompat:appcompat' not in low:
+                  t = add_dep(p, t, 'androidx.appcompat:appcompat:1.7.0'); changed = True
+                  print('Preflight: %s 补充 androidx.appcompat' % p)
+              if 'material' in hits and 'com.google.android.material:material' not in low:
+                  t = add_dep(p, t, 'com.google.android.material:material:1.12.0'); changed = True
+                  print('Preflight: %s 补充 material' % p)
+              if changed:
+                  write(p, t)
+
+          # ---------- 4) 仓库（google() mavenCentral()） ----------
+          if use_androidx:
+              all_g = ''
+              for p in gradle_files() + ['settings.gradle', 'settings.gradle.kts']:
+                  if isfile(p): all_g += read(p)
+              if 'google()' not in all_g and 'google {' not in all_g:
+                  sfile = 'settings.gradle' if isfile('settings.gradle') or not isfile('settings.gradle.kts') else 'settings.gradle.kts'
+                  st = read(sfile) if isfile(sfile) else ''
+                  kts = sfile.endswith('.kts')
+                  if not st.strip():
+                      st = 'rootProject.name = "app"\n' if kts else 'rootProject.name = "app"\n'
+                  g_url = 'google()'
+                  block = ''
+                  if 'dependencyResolutionManagement' in st and re.search(r'repositories\s*\{', st):
+                      st = re.sub(r'(repositories\s*\{\s*\n?)', r'\1\n        google()\n        mavenCentral()\n', st, count=1)
+                      write(sfile, st)
+                      print('Preflight: settings 里补 google()/mavenCentral()')
+                  else:
+                      if kts:
+                          block = '\ndependencyResolutionManagement {\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\n'
+                      else:
+                          block = '\ndependencyResolutionManagement {\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\n'
+                      write(sfile, st.rstrip('\n') + '\n' + block)
+                      print('Preflight: 追加 dependencyResolutionManagement（google + mavenCentral）')
+
+          # ---------- 5) AndroidManifest: 补 android:exported ----------
+          for p in walk(('.xml',)):
+              if os.path.basename(p) != 'AndroidManifest.xml': continue
+              t = read(p)
+              orig = t
+              # 逐个组件块处理
+              def fix_block(m):
+                  whole = m.group(0)
+                  head = m.group(1)
+                  if 'android:exported' in head:
+                      return whole
+                  exported = 'true' if '<intent-filter' in whole else 'false'
+                  if head.rstrip().endswith('/>'):
+                      nh = head.rstrip()[:-2].rstrip() + ' android:exported="%s"/>' % exported
+                  else:
+                      nh = head.rstrip()[:-1].rstrip() + ' android:exported="%s">' % exported
+                  return nh + whole[len(head):]
+              t = re.sub(r'(<(?:activity|service|receiver|provider)\b[^>]*>)(?:(?!</(?:activity|service|receiver|provider)>).)*</(?:activity|service|receiver|provider)>', lambda m: fix_block(m), t, flags=re.S)
+              if t != orig:
+                  write(p, t)
+                  print('Preflight: 修复 exported -> ' + p)
+
+          # ---------- 6) values/*.xml 转义与格式串修正 ----------
+          def fix_val_str(m):
+              name = m.group(1)
+              v = m.group(2)
+              if '<![CDATA[' in v: return m.group(0)
+              v = re.sub(r'&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)', '&amp;', v)
+              v = v.replace("'", "\\'")
+              toks = list(re.finditer(r'%(?:\d+\$)?[a-zA-Z]', v))
+              if len(toks) >= 2 and not any('$' in x.group(0) for x in toks):
+                  out = []; last = 0
+                  for i, x in enumerate(toks):
+                      out.append(v[last:x.start()])
+                      out.append('%' + str(i + 1) + '$' + x.group(0)[1:])
+                      last = x.end()
+                  out.append(v[last:])
+                  v = ''.join(out)
+              return '<string name="%s">%s</string>' % (name, v)
+
+          fixed = 0
+          for p in walk(('.xml',)):
+              parts = p.replace('\\', '/').split('/')
+              if 'values' not in parts: continue
+              t = read(p)
+              if '<resources' not in t: continue
+              nt = re.sub(r'<string\s+name="([^"]+)"[^>]*>(.*?)</string>', lambda m: fix_val_str(m), t, flags=re.S)
+              if nt != t:
+                  write(p, nt); fixed += 1
+          if fixed:
+              print('Preflight: 修复 strings 转义/格式串 %d 个文件' % fixed)
+
+          # ---------- 7) java/kt 文件 package 与目录不匹配 -> 移动 ----------
+          moved = 0
+          for srcdir in ('app/src/main/java', 'app/src/main/kotlin'):
+              if not isdir(srcdir): continue
+              for p in walk(('.java', '.kt')):
+                  pp = p.replace('\\', '/')
+                  if pp.startswith('./'): pp = pp[2:]
+                  if not pp.startswith(srcdir + '/'): continue
+                  t = read(p)
+                  m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)', t, re.M)
+                  if not m: continue
+                  pkg = m.group(1)
+                  rel = pp[len(srcdir) + 1:]
+                  curdir = os.path.dirname(rel).replace('/', '.')
+                  if curdir == pkg: continue
+                  # 只在明显写错（文件放在 com/example/myapp 但 package 声明不同）时移到对应目录
+                  target_dir = os.path.join(srcdir, pkg.replace('.', '/'))
+                  target = os.path.join(target_dir, os.path.basename(p))
+                  try:
+                      os.makedirs(target_dir, exist_ok=True)
+                      os.replace(p, target)
+                      moved += 1
+                      print('  moved %s -> %s (package %s)' % (pp, target.replace('\\', '/'), pkg))
+                  except Exception as e:
+                      print('  move warn:', e)
+          if moved:
+              print('Preflight: 调整了 %d 个 package 路径不匹配的源码文件' % moved)
+          print('Preflight done.')
+          PY
+          echo "Preflight finished."
+
       - name: Build with Gradle
         shell: bash
         env:
           MODULE: ${{ inputs.module }}
           TASK: ${{ inputs.task }}
         run: |
-          set -e
+          set -euo pipefail
+          # 如果没有 wrapper/工程文件，则尝试进入唯一的子目录（zip 里带一层顶层文件夹时）
+          if [ ! -f gradlew ] && [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ] && [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
+            SUB=$(find . -maxdepth 2 -type f \( -name settings.gradle -o -name settings.gradle.kts -o -name gradlew \) -not -path './.git/*' | head -1)
+            if [ -n "$SUB" ]; then cd "$(dirname "$SUB")"; echo "进入子目录构建：$(pwd)"; fi
+          fi
           # 没有 Gradle 工程文件时跳过 Gradle（例如自写 build.sh 的项目，把编译命令写进 extra 即可）
           if [ ! -f gradlew ] && [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ] && [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
             echo "未检测到 Gradle 项目，跳过 Gradle 构建步骤（如果 extra 里已经有编译脚本，这是正常的）"
@@ -215,17 +489,102 @@ jobs:
             chmod +x gradlew
             GRADLE_CMD="./gradlew"
           else
-            echo "未找到 gradlew，改用系统 Gradle"
+            echo "未找到 gradlew，按 AGP 版本匹配系统 Gradle"
+            # 探测 AGP 主次版本（plugins DSL 或 classpath 两种写法都看）
+            AGP_VER=""
+            v1=$(grep -rhoE "com\.android\.(application|library)['\"]?[[:space:]]+version['\"]?[[:space:]]*['\"]?[0-9]+\.[0-9]+" --include='*.gradle' --include='*.gradle.kts' . 2>/dev/null | grep -oE "[0-9]+\.[0-9]+$" | head -1 || true)
+            v2=$(grep -rhoE "com\.android\.tools\.build:gradle:[0-9]+\.[0-9]+" --include='*.gradle' --include='*.gradle.kts' . 2>/dev/null | grep -oE "[0-9]+\.[0-9]+$" | head -1 || true)
+            AGP_VER="${v1:-$v2}"
+            GV="8.7"
+            case "$AGP_VER" in
+              7.*) GV="7.6.4" ;;
+              8.0|8.1) GV="8.2.1" ;;
+              8.2|8.3) GV="8.4" ;;
+              8.4) GV="8.6" ;;
+              8.5|8.6) GV="8.7" ;;
+              8.7) GV="8.9" ;;
+              8.8) GV="8.10.2" ;;
+              8.9|8.10) GV="8.11.1" ;;
+              8.11|8.12) GV="8.13" ;;
+              9.*) GV="9.0.0" ;;
+              "") echo "未探测到 AGP 版本，使用默认 Gradle 8.7" ;;
+              *) echo "AGP $AGP_VER 使用 Gradle 8.7" ;;
+            esac
             if ! command -v gradle >/dev/null 2>&1; then
-              curl -sL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
-              unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
-              export PATH="/tmp/gradle-dist/gradle-8.7/bin:$PATH"
+              echo "下载 Gradle $GV ..."
+              if ! curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GV}-bin.zip"; then
+                echo "Gradle $GV 下载失败，回退 8.7"
+                GV="8.7"
+                curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GV}-bin.zip"
+              fi
+              rm -rf /tmp/gradle-dist && unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+              export PATH="/tmp/gradle-dist/gradle-${GV}/bin:$PATH"
             fi
             GRADLE_CMD="gradle"
+            echo "使用 Gradle: $(gradle --version | grep -E '^Gradle ' || true)（AGP ${AGP_VER:-未知}）"
           fi
 
           yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          $GRADLE_CMD "$TASK_ARG" --stacktrace --no-daemon
+          set +e
+          $GRADLE_CMD "$TASK_ARG" --stacktrace --no-daemon --console=plain 2>&1 | tee /tmp/gradle.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          echo "gradle exit code: $RC"
+          exit $RC
+
+      - name: Error summary
+        if: failure()
+        shell: bash
+        run: |
+          echo "================ 云构建错误摘要（template-ver 4）================"
+          if [ ! -f /tmp/gradle.log ]; then echo "（没有 /tmp/gradle.log，失败可能发生在更早的步骤）"; exit 0; fi
+          python3 - <<'PY'
+          import re
+          raw = open('/tmp/gradle.log', 'rb').read().decode('utf-8', 'replace')
+          raw = re.sub(r'^\d{4}-\d{2}-\d{2}T[\d:.]+Z\s?', '', raw, flags=re.M)
+          lines = raw.replace('\r', '').split('\n')
+          out = []
+          n = len(lines)
+          i = 0
+          while i < n:
+              ln = lines[i]
+              low = ln.lower()
+              if 'what went wrong' in low:
+                  out.append('--- What went wrong ---')
+                  k = i + 1
+                  while k < n and len(out) < 90:
+                      t = lines[k]
+                      tl = t.strip().lower()
+                      if tl.startswith('try:') or tl.startswith('* try') or tl.startswith('> try') or tl.startswith('* exception') or tl == 'failure: build failed with an exception.':
+                          break
+                      if t.strip():
+                          out.append(t.rstrip())
+                      k += 1
+                  i = k
+                  continue
+              if ('error:' in low or low.lstrip().startswith('e: ') or 'aapt2' in low or 'aapt:' in low
+                      or 'android resource linking failed' in low or 'execution failed for task' in low
+                      or '> task ' in low and 'failed' in low or low.startswith('##[error]')
+                      or 'unresolved reference' in low or 'cannot find symbol' in low or 'could not resolve' in low
+                      or 'duplicate class' in low or 'duplicate resources' in low or 'manifest merger failed' in low
+                      or low.startswith('caused by:')):
+                  out.append(ln.rstrip())
+              i += 1
+          # 去重保序
+          seen = set()
+          uniq = []
+          for x in out:
+              if x in seen: continue
+              seen.add(x); uniq.append(x)
+          if not uniq:
+              print('（没有匹配到常见报错行，下面是日志末尾）')
+              print('\n'.join([x for x in lines if x.strip()][-40:]))
+          else:
+              print('\n'.join(uniq[:120]))
+              print('')
+              print('提示：把这段「云构建错误摘要」发给 AI（或云构建 App 里的「AI 自动修复」），就能按报错改代码。')
+          PY
+          echo "================================================================"
 
       - name: Collect APK
         id: collect
