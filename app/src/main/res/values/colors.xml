@@ -1,16 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="primary">#FF4F6BED</color>
-    <color name="primary_dark">#FF3B54C9</color>
-    <color name="accent">#FF6C8BFF</color>
     <color name="bg">#FFF6F7FB</color>
     <color name="text">#FF1B1D22</color>
-    <color name="text_sub">#FF7A7F8C</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="line">#FFE4E7F0</color>
-    <color name="header_sub">#CCFFFFFF</color>
-    <color name="tag_bg">#FFEEF2FF</color>
-    <color name="tag_text">#FF4F6BED</color>
-    <color name="avatar_bg">#FFDDE5FF</color>
-    <color name="card_bg">#FFFFFFFF</color>
+    <color name="textSub">#FF6B7280</color>
+    <color name="card">#FFFFFFFF</color>
 </resources>

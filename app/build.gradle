@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.wd.grzy'
+    namespace 'com.example.myapp'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.wd.grzy'
+        applicationId 'com.example.myapp'
         minSdk 24
         targetSdk 34
         versionCode 1

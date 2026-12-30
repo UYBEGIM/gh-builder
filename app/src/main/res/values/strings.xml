@@ -1,30 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">我的个人主页</string>
+    <string name="app_name">天气预报</string>
     <string name="hello">你好，这是你的新应用</string>
     <string name="tap">点我一下</string>
     <string name="tap_count">你点了 %1$d 次</string>
 
-    <string name="avatar_text">简</string>
-    <string name="name_text">简一</string>
-    <string name="bio_text">Android 开发者 · 热爱代码与生活</string>
-    <string name="tag_one">Java</string>
-    <string name="tag_two">Android</string>
-    <string name="tag_three">摄影</string>
+    <string name="city_name">北京</string>
+    <string name="today">今天</string>
+    <string name="refresh">刷新</string>
+    <string name="loading">正在获取天气数据…</string>
+    <string name="updated_time">更新时间：%1$s</string>
+    <string name="demo_hint">当前为示例数据（网络未连通）</string>
+    <string name="network_failed">网络获取失败，已显示示例数据</string>
+    <string name="no_data">暂无未来天气数据</string>
+    <string name="title_forecast">未来 7 天</string>
 
-    <string name="about_title">关于我</string>
-    <string name="about_body">你好，我是简一，一名专注于 Android 客户端开发的工程师。喜欢把复杂的问题拆成简单的模块，也喜欢用代码做一些小而美的工具。业余时间会拍照、跑步和读一点闲书，欢迎通过下面的方式联系我。</string>
+    <string name="temp_unit">%1$d°</string>
+    <string name="temp_range">%1$d° / %2$d°</string>
+    <string name="humidity">湿度 %1$d%%</string>
+    <string name="wind">风速 %1$s km/h</string>
 
-    <string name="skills_title">技能</string>
-    <string name="skill_one">Java / Kotlin 开发</string>
-    <string name="skill_two">Android 界面与交互</string>
-    <string name="skill_three">产品与视觉设计</string>
-
-    <string name="contact_title">联系方式</string>
-    <string name="contact_mail_value">hello@example.com</string>
-    <string name="contact_phone_value">138 0000 0000</string>
-    <string name="contact_location_value">中国 · 杭州</string>
-    <string name="copied">已复制：%1$s</string>
-
-    <string name="footer_text">感谢访问 · 点击联系方式可复制</string>
+    <string name="w_sunny">晴</string>
+    <string name="w_mainly_clear">大部晴朗</string>
+    <string name="w_partly_cloudy">多云</string>
+    <string name="w_overcast">阴</string>
+    <string name="w_fog">雾</string>
+    <string name="w_drizzle">毛毛雨</string>
+    <string name="w_rain">雨</string>
+    <string name="w_snow">雪</string>
+    <string name="w_showers">阵雨</string>
+    <string name="w_snow_showers">阵雪</string>
+    <string name="w_thunder">雷阵雨</string>
+    <string name="w_unknown">未知天气</string>
 </resources>
