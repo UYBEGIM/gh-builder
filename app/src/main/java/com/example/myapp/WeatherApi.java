@@ -1,5 +1,8 @@
 package com.example.myapp;
 
+import android.content.Context;
+import android.location.Address;
+import android.location.Geocoder;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -12,6 +15,7 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -43,6 +47,7 @@ public class WeatherApi {
         void onError(String message);
     }
 
+    /** 按城市名查询 */
     public static void fetch(final String city, final Callback callback) {
         try {
             if (callback == null) {
@@ -72,6 +77,88 @@ public class WeatherApi {
         }
     }
 
+    /** 按实时经纬度查询（定位结果），城市名用系统 Geocoder 反查，失败则显示「当前位置」 */
+    public static void fetchByCoords(final Context context, final double lat, final double lon,
+                                     final Callback callback) {
+        try {
+            if (callback == null) {
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        WeatherData data = requestForecastSync(lat, lon);
+                        String name = "";
+                        try {
+                            name = resolveCityName(context, lat, lon);
+                        } catch (Throwable ignored) {
+                            name = "";
+                        }
+                        if (name == null || name.length() == 0) {
+                            name = fallbackName(context);
+                        }
+                        data.city = name;
+                        postSuccess(callback, data);
+                    } catch (Throwable t) {
+                        postError(callback, messageOf(t));
+                    }
+                }
+            }).start();
+        } catch (Throwable t) {
+            try {
+                callback.onError(messageOf(t));
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static String fallbackName(Context context) {
+        try {
+            if (context != null) {
+                String s = context.getString(R.string.current_location);
+                if (s != null && s.length() > 0) {
+                    return s;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "当前位置";
+    }
+
+    private static String resolveCityName(Context context, double lat, double lon) {
+        try {
+            if (context == null) {
+                return "";
+            }
+            if (!Geocoder.isPresent()) {
+                return "";
+            }
+            Geocoder geocoder = new Geocoder(context, Locale.CHINA);
+            List<Address> list = geocoder.getFromLocation(lat, lon, 1);
+            if (list == null || list.isEmpty()) {
+                return "";
+            }
+            Address a = list.get(0);
+            if (a == null) {
+                return "";
+            }
+            String city = a.getLocality();
+            if (city == null || city.length() == 0) {
+                city = a.getSubAdminArea();
+            }
+            if (city == null || city.length() == 0) {
+                city = a.getAdminArea();
+            }
+            if (city == null || city.length() == 0) {
+                city = a.getFeatureName();
+            }
+            return city == null ? "" : city;
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
     private static WeatherData requestSync(String city) throws Exception {
         String encoded = URLEncoder.encode(city, "UTF-8");
         String geoUrl = "https://geocoding-api.open-meteo.com/v1/search?name=" + encoded
@@ -95,10 +182,21 @@ public class WeatherApi {
         }
         double lat = asDouble(first.get("latitude"), 0);
         double lon = asDouble(first.get("longitude"), 0);
+        if (lat == 0 && lon == 0) {
+            throw new Exception("没有找到这个城市：" + city);
+        }
         String name = asString(first.get("name"), city);
 
-        String forecastUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
-                + "&longitude=" + lon
+        WeatherData data = requestForecastSync(lat, lon);
+        data.city = name;
+        return data;
+    }
+
+    private static WeatherData requestForecastSync(double lat, double lon) throws Exception {
+        String latStr = String.format(Locale.US, "%.4f", lat);
+        String lonStr = String.format(Locale.US, "%.4f", lon);
+        String forecastUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + latStr
+                + "&longitude=" + lonStr
                 + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
                 + "&timezone=auto&forecast_days=5";
@@ -109,7 +207,6 @@ public class WeatherApi {
         }
 
         WeatherData data = new WeatherData();
-        data.city = name;
 
         Map<String, Object> current = asMap(root.get("current"));
         if (current != null) {
@@ -248,7 +345,7 @@ public class WeatherApi {
         if (code == 3 || code == 45 || code == 48) {
             return R.drawable.ic_weather_cloud;
         }
-        if (code >= 71 && code <= 77) {
+        if (code == 71 || code == 73 || code == 75 || code == 77) {
             return R.drawable.ic_weather_snow;
         }
         if (code == 85 || code == 86) {
