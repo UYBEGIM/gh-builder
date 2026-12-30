@@ -4,5 +4,9 @@
     <color name="bg">#FFF6F7FB</color>
     <color name="text">#FF1B1D22</color>
     <color name="textSub">#FF6B7280</color>
+    <color name="textHint">#FF9AA1AE</color>
     <color name="card">#FFFFFFFF</color>
+    <color name="line">#FFE3E6ED</color>
+    <color name="tempHigh">#FFE4572E</color>
+    <color name="tempLow">#FF2E86E4</color>
 </resources>
