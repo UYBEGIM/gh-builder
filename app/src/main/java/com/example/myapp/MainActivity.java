@@ -24,6 +24,11 @@ public class MainActivity extends Activity {
 
     private static final int REQ_LOCATION = 1001;
 
+    /** 星期名（避免依赖额外资源，防止资源缺失导致编译失败） */
+    private static final String[] WEEK_NAMES = new String[]{
+            "周日", "周一", "周二", "周三", "周四", "周五", "周六"
+    };
+
     private EditText editCity;
     private Button btnSearch;
     private Button btnLocate;
@@ -56,7 +61,7 @@ public class MainActivity extends Activity {
             if (hasLocationPermission()) {
                 startLocate();
             } else {
-                showStatus(getString(R.string.status_hint));
+                showStatus("点击「定位」自动获取天气，或在上方输入城市名查询");
                 requestLocationPermission();
             }
         } catch (Throwable t) {
@@ -139,7 +144,7 @@ public class MainActivity extends Activity {
                     Manifest.permission.ACCESS_COARSE_LOCATION
             }, REQ_LOCATION);
         } catch (Throwable t) {
-            showStatus(getString(R.string.permission_denied));
+            showStatus("没有授予定位权限，可以手动输入城市名查询");
         }
     }
 
@@ -154,7 +159,7 @@ public class MainActivity extends Activity {
                 if (hasLocationPermission()) {
                     startLocate();
                 } else {
-                    showStatus(getString(R.string.permission_denied));
+                    showStatus("没有授予定位权限，可以手动输入城市名查询");
                 }
             }
         } catch (Throwable t) {
@@ -173,7 +178,7 @@ public class MainActivity extends Activity {
             }
             locating = true;
             setBusy(true);
-            showStatus(getString(R.string.status_locating));
+            showStatus("正在获取当前定位…");
             if (locationHelper == null) {
                 locationHelper = new LocationHelper(this);
             }
@@ -185,7 +190,7 @@ public class MainActivity extends Activity {
                         public void run() {
                             try {
                                 locating = false;
-                                showStatus(getString(R.string.status_weather));
+                                showStatus("正在获取天气…");
                                 WeatherApi.fetchByCoords(MainActivity.this, lat, lon, weatherCallback());
                             } catch (Throwable t) {
                                 locating = false;
@@ -203,8 +208,8 @@ public class MainActivity extends Activity {
                             try {
                                 locating = false;
                                 String msg = (message == null || message.length() == 0)
-                                        ? getString(R.string.unknown_error) : message;
-                                showError(getString(R.string.locate_failed_prefix, msg));
+                                        ? "未知错误" : message;
+                                showError("定位失败：" + msg);
                             } catch (Throwable ignored) {
                             }
                         }
@@ -226,12 +231,12 @@ public class MainActivity extends Activity {
                 city = editCity.getText().toString().trim();
             }
             if (city.length() == 0) {
-                showError(getString(R.string.err_city_empty));
+                showError("请先输入城市名");
                 return;
             }
             setBusy(true);
             hideKeyboard();
-            showStatus(getString(R.string.status_weather));
+            showStatus("正在获取天气…");
             WeatherApi.fetch(city, weatherCallback());
         } catch (Throwable t) {
             showError(messageOf(t));
@@ -273,7 +278,7 @@ public class MainActivity extends Activity {
                         try {
                             locating = false;
                             String msg = (message == null || message.length() == 0)
-                                    ? getString(R.string.unknown_error) : message;
+                                    ? "未知错误" : message;
                             showError(msg);
                         } catch (Throwable ignored) {
                         }
@@ -289,7 +294,7 @@ public class MainActivity extends Activity {
         try {
             if (btnSearch != null) {
                 btnSearch.setEnabled(!busy);
-                btnSearch.setText(busy ? getString(R.string.loading_short) : getString(R.string.search));
+                btnSearch.setText(busy ? "查询中" : "查询");
             }
             if (btnLocate != null) {
                 btnLocate.setEnabled(!busy);
@@ -325,10 +330,9 @@ public class MainActivity extends Activity {
             if (textStatus == null) {
                 return;
             }
-            String msg = (message == null || message.length() == 0)
-                    ? getString(R.string.unknown_error) : message;
+            String msg = (message == null || message.length() == 0) ? "未知错误" : message;
             textStatus.setTextColor(getResources().getColor(R.color.tempHigh));
-            textStatus.setText(getString(R.string.error_prefix, msg));
+            textStatus.setText("出错了：" + msg);
             textStatus.setVisibility(View.VISIBLE);
         } catch (Throwable ignored) {
         }
@@ -339,13 +343,13 @@ public class MainActivity extends Activity {
     private void render(WeatherApi.WeatherData data) {
         try {
             if (data == null) {
-                showError(getString(R.string.unknown_error));
+                showError("没有获取到天气数据");
                 return;
             }
             hideStatus();
             String cityName = data.city;
             if (cityName == null || cityName.length() == 0) {
-                cityName = getString(R.string.current_location);
+                cityName = "当前位置";
             }
             if (textCity != null) {
                 textCity.setText(cityName);
@@ -356,11 +360,11 @@ public class MainActivity extends Activity {
                     textTime.setVisibility(View.GONE);
                 } else {
                     textTime.setVisibility(View.VISIBLE);
-                    textTime.setText(getString(R.string.updated_format, t));
+                    textTime.setText("更新于 " + t);
                 }
             }
             if (textTemp != null) {
-                textTemp.setText(getString(R.string.temp_format, fmt1(data.temp)));
+                textTemp.setText(fmt1(data.temp) + "°");
             }
             if (textCondition != null) {
                 String desc = "";
@@ -377,10 +381,10 @@ public class MainActivity extends Activity {
                 }
             }
             if (textHumidity != null) {
-                textHumidity.setText(getString(R.string.humidity_value, data.humidity));
+                textHumidity.setText(data.humidity + "%");
             }
             if (textWind != null) {
-                textWind.setText(getString(R.string.wind_value, fmt1(data.wind)));
+                textWind.setText(fmt1(data.wind) + " km/h");
             }
             renderForecast(data.days);
         } catch (Throwable t) {
@@ -420,7 +424,7 @@ public class MainActivity extends Activity {
                     tvDate.setText(formatDate(item.date));
                 }
                 if (tvWeek != null) {
-                    String week = (i == 0) ? getString(R.string.today) : weekdayOf(item.date);
+                    String week = (i == 0) ? "今天" : weekdayOf(item.date);
                     tvWeek.setText(week == null ? "" : week);
                 }
                 if (tvDesc != null) {
@@ -430,7 +434,7 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (tvRange != null) {
-                    tvRange.setText(getString(R.string.range_format, fmt1(item.tMin), fmt1(item.tMax)));
+                    tvRange.setText(fmt1(item.tMin) + "° / " + fmt1(item.tMax) + "°");
                 }
                 if (ivIcon != null) {
                     try {
@@ -445,11 +449,20 @@ public class MainActivity extends Activity {
                 addEmptyForecast();
                 return;
             }
+            // 最后一行不显示分隔线（用 getIdentifier 取 id，避免资源缺失导致编译失败）
             View last = forecastContainer.getChildAt(forecastContainer.getChildCount() - 1);
             if (last != null) {
-                View divider = last.findViewById(R.id.dividerLine);
-                if (divider != null) {
-                    divider.setVisibility(View.GONE);
+                int dividerId = 0;
+                try {
+                    dividerId = getResources().getIdentifier("dividerLine", "id", getPackageName());
+                } catch (Throwable ignored) {
+                    dividerId = 0;
+                }
+                if (dividerId != 0) {
+                    View divider = last.findViewById(dividerId);
+                    if (divider != null) {
+                        divider.setVisibility(View.GONE);
+                    }
                 }
             }
         } catch (Throwable ignored) {
@@ -462,7 +475,7 @@ public class MainActivity extends Activity {
                 return;
             }
             TextView tv = new TextView(this);
-            tv.setText(getString(R.string.no_forecast));
+            tv.setText("暂无预报数据");
             tv.setTextColor(getResources().getColor(R.color.textSub));
             tv.setTextSize(13f);
             tv.setGravity(Gravity.CENTER);
@@ -510,10 +523,9 @@ public class MainActivity extends Activity {
             }
             Calendar c = Calendar.getInstance();
             c.setTime(d);
-            String[] names = getResources().getStringArray(R.array.weekdays);
             int idx = c.get(Calendar.DAY_OF_WEEK) - 1;
-            if (names != null && idx >= 0 && idx < names.length) {
-                return names[idx];
+            if (idx >= 0 && idx < WEEK_NAMES.length) {
+                return WEEK_NAMES[idx];
             }
         } catch (Throwable ignored) {
         }
@@ -538,7 +550,7 @@ public class MainActivity extends Activity {
     private String messageOf(Throwable t) {
         try {
             if (t == null) {
-                return getString(R.string.unknown_error);
+                return "未知错误";
             }
             String m = t.getMessage();
             if (m == null || m.length() == 0) {

@@ -25,6 +25,13 @@
     <string name="locate_timeout">定位超时，请到开阔处重试</string>
     <string name="current_location">当前位置</string>
 
+    <!-- 状态提示（MainActivity 直接用到的） -->
+    <string name="status_hint">正在准备定位…</string>
+    <string name="status_locating">正在获取当前位置…</string>
+    <string name="status_weather">正在获取天气…</string>
+    <string name="permission_denied">没有定位权限，可手动输入城市名查询</string>
+    <string name="locate_failed_prefix">定位失败：%1$s</string>
+
     <!-- 占位 -->
     <string name="placeholder_city">正在定位…</string>
     <string name="placeholder_value">--</string>
@@ -53,10 +60,23 @@
     <string name="updated_format">更新于 %1$s</string>
     <string name="temp_format">%1$s°</string>
     <string name="humidity_format">湿度 %1$d%%</string>
+    <string name="humidity_value">湿度 %1$d%%</string>
     <string name="wind_format">风速 %1$s km/h</string>
+    <string name="wind_value">风速 %1$s km/h</string>
     <string name="today">今天</string>
     <string name="range_format">%1$s° / %2$s°</string>
     <string name="coord_format">%1$s, %2$s</string>
+
+    <!-- 星期数组（索引 0 对应周日，与 Calendar.DAY_OF_WEEK - 1 对应） -->
+    <string-array name="weekdays">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
 
     <!-- 天气文字 -->
     <string name="wx_clear">晴</string>
