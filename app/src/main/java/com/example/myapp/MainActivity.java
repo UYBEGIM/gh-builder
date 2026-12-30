@@ -233,9 +233,9 @@ public class MainActivity extends Activity {
                     continue;
                 }
                 TextView tvDate = row.findViewById(R.id.textDate);
-                TextView tvDesc = row.findViewById(R.id.textDesc);
-                TextView tvRange = row.findViewById(R.id.textTempRange);
-                ImageView ivIcon = row.findViewById(R.id.imgForecast);
+                TextView tvDesc = row.findViewById(R.id.textForecastDesc);
+                TextView tvRange = row.findViewById(R.id.textForecastTemp);
+                ImageView ivIcon = row.findViewById(R.id.imgForecastIcon);
 
                 if (tvDate != null) {
                     String prefix = (i == 0) ? (getString(R.string.today) + " ") : "";
