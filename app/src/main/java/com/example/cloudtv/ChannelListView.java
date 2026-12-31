@@ -282,8 +282,8 @@ public class ChannelListView extends ListView {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
+            View row = convertView;
             try {
-                View row = convertView;
                 if (row == null) {
                     row = inflater.inflate(R.layout.item_channel, parent, false);
                 }
