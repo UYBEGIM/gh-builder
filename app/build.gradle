@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.silema.app'
+    namespace 'com.alive.checkin'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.silema.app'
+        applicationId 'com.alive.checkin'
         minSdk 24
         targetSdk 34
         versionCode 1

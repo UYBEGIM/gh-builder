@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 云构建 App 自动补全的占位资源（AI 漏写的颜色/文字等），可放心改成自己的值 -->
+<resources>
+    <string name="btn_notify_perm">Btn notify perm</string>
+    <string name="btn_sms_perm">Btn sms perm</string>
+    <string name="checkin_button">Checkin button</string>
+    <string name="elapsed_label">Elapsed label</string>
+    <string name="elapsed_placeholder">Elapsed placeholder</string>
+    <string name="last_checkin_none">Last checkin none</string>
+    <string name="records_count_zero">次数0</string>
+    <string name="records_empty">暂无数据</string>
+    <string name="section_contacts">Section contacts</string>
+    <string name="section_permission">Section permission</string>
+    <string name="section_threshold">Section threshold</string>
+    <string name="status_idle">Status idle</string>
+    <string name="tag_makeup">标签</string>
+</resources>

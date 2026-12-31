@@ -4,4 +4,77 @@
     <string name="hello">你好，这是你的新应用</string>
     <string name="tap">点我一下</string>
     <string name="tap_count">你点了 %1$d 次</string>
+
+    <string name="tab_checkin">打卡</string>
+    <string name="tab_records">记录</string>
+    <string name="tab_settings">设置</string>
+
+    <string name="btn_i_am_alive">我还活着</string>
+    <string name="status_normal">状态正常</string>
+    <string name="status_overdue">已超时，请尽快打卡</string>
+    <string name="never_checkin">还未打卡</string>
+    <string name="label_last_checkin">上次打卡：无</string>
+    <string name="label_last_checkin_fmt">上次打卡：%1$s</string>
+    <string name="duration_fmt">%1$d 天 %2$d 小时 %3$d 分 %4$d 秒</string>
+    <string name="threshold_info_fmt">超时阈值：%1$d 小时</string>
+    <string name="checkin_success">打卡成功</string>
+    <string name="checkin_fail">打卡失败，请重试</string>
+
+    <string name="title_records">打卡记录</string>
+    <string name="empty_records">暂无打卡记录</string>
+    <string name="btn_makeup">补卡</string>
+    <string name="btn_note">备注</string>
+    <string name="btn_delete">删除</string>
+    <string name="dialog_makeup_title">补卡时间</string>
+    <string name="dialog_makeup_hint">格式：2024-01-01 08:30</string>
+    <string name="dialog_note_title">添加备注</string>
+    <string name="dialog_note_hint">请输入备注内容</string>
+    <string name="note_prefix">备注：%1$s</string>
+    <string name="makeup_tag">补卡</string>
+    <string name="btn_ok">确定</string>
+    <string name="btn_cancel">取消</string>
+    <string name="makeup_success">补卡成功</string>
+    <string name="makeup_time_error">时间格式不正确</string>
+    <string name="note_saved">备注已保存</string>
+    <string name="delete_confirm">确认删除这条打卡记录？</string>
+    <string name="deleted">已删除</string>
+
+    <string name="title_contacts">紧急联系人</string>
+    <string name="btn_add_contact">添加联系人</string>
+    <string name="empty_contacts">还没有紧急联系人</string>
+    <string name="contact_dialog_title">添加联系人</string>
+    <string name="hint_name">姓名</string>
+    <string name="hint_phone">手机号</string>
+    <string name="contact_added">联系人已添加</string>
+    <string name="contact_error">请填写正确的姓名和手机号</string>
+    <string name="contact_deleted">联系人已删除</string>
+    <string name="contact_delete_confirm">确认删除这个联系人？</string>
+
+    <string name="title_threshold">超时阈值（小时）</string>
+    <string name="threshold_24">24 小时</string>
+    <string name="threshold_48">48 小时</string>
+    <string name="threshold_72">72 小时</string>
+    <string name="threshold_changed">阈值已修改为 %1$d 小时</string>
+
+    <string name="btn_battery">加入省电白名单</string>
+    <string name="battery_hint">请允许本应用后台运行，否则提醒可能延迟。</string>
+    <string name="battery_unavailable">无法打开该设置，请手动在系统设置中允许后台运行</string>
+    <string name="btn_export">导出打卡记录</string>
+    <string name="btn_clear">清空重置数据</string>
+    <string name="clear_confirm">确认清空全部打卡记录和联系人？此操作不可恢复。</string>
+    <string name="cleared">已清空全部数据</string>
+    <string name="export_success">导出成功：%1$s</string>
+    <string name="export_failed">导出失败</string>
+    <string name="export_dialog_title">导出内容预览</string>
+    <string name="export_empty">暂无记录可导出</string>
+    <string name="about_text">本应用的所有数据仅保存在本机，不联网、不注册账号。\n超过设定时间未打卡，会自动给紧急联系人发送预警短信。</string>
+
+    <string name="sms_template">【死了吗】我已超过 %1$d 小时没有打卡，可能出了状况，请尽快联系我。</string>
+    <string name="notif_channel_name">超时提醒</string>
+    <string name="notif_title">该打卡了</string>
+    <string name="notif_text">已经超过 %1$d 小时没有打卡，请点击「我还活着」。</string>
+    <string name="sms_sent">已向 %1$d 位紧急联系人发送预警短信</string>
+    <string name="sms_no_contacts">没有紧急联系人，无法发送预警短信</string>
+    <string name="sms_failed">短信发送失败，请检查短信权限</string>
+    <string name="permission_needed">需要短信与通知权限才能发送预警</string>
 </resources>
