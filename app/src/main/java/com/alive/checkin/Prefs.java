@@ -22,7 +22,11 @@ public class Prefs {
         SharedPreferences p = null;
         try {
             if (ctx != null) {
-                p = ctx.getApplicationContext().getSharedPreferences(NAME, Context.MODE_PRIVATE);
+                Context c = ctx.getApplicationContext();
+                if (c == null) {
+                    c = ctx;
+                }
+                p = c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
             }
         } catch (Throwable ignored) {
         }
@@ -150,6 +154,111 @@ public class Prefs {
     public void setPermAsked(boolean asked) {
         try {
             if (sp != null) sp.edit().putBoolean(K_ASKED, asked).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ===================== 静态便捷访问（带 Context） =====================
+
+    public static int getIntervalHours(Context ctx) {
+        try {
+            return new Prefs(ctx).getIntervalHours();
+        } catch (Throwable t) {
+            return DEFAULT_INTERVAL;
+        }
+    }
+
+    public static void setIntervalHours(Context ctx, int hours) {
+        try {
+            new Prefs(ctx).setIntervalHours(hours);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 超时小时数（与间隔小时数共用同一项设置） */
+    public static int getTimeoutHours(Context ctx) {
+        try {
+            int v = new Prefs(ctx).getIntervalHours();
+            if (v < 1) v = DEFAULT_INTERVAL;
+            if (v > 168) v = 168;
+            return v;
+        } catch (Throwable t) {
+            return DEFAULT_INTERVAL;
+        }
+    }
+
+    public static void setTimeoutHours(Context ctx, int hours) {
+        try {
+            new Prefs(ctx).setIntervalHours(hours);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean isGuardEnabled(Context ctx) {
+        try {
+            return new Prefs(ctx).isGuardEnabled();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    public static void setGuardEnabled(Context ctx, boolean enabled) {
+        try {
+            new Prefs(ctx).setGuardEnabled(enabled);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 超时后是否自动发送预警短信 */
+    public static boolean isAutoSendAlert(Context ctx) {
+        try {
+            return new Prefs(ctx).isAutoWarn();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    public static void setAutoSendAlert(Context ctx, boolean enabled) {
+        try {
+            new Prefs(ctx).setAutoWarn(enabled);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean isAutoSend(Context ctx) {
+        try {
+            return new Prefs(ctx).isAutoWarn();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    public static long getLastCheckIn(Context ctx) {
+        try {
+            return new Prefs(ctx).getLastCheckIn();
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    public static void setLastCheckIn(Context ctx, long time) {
+        try {
+            new Prefs(ctx).setLastCheckIn(time);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean hasAskedSms(Context ctx) {
+        try {
+            return new Prefs(ctx).isPermAsked();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void setAskedSms(Context ctx, boolean asked) {
+        try {
+            new Prefs(ctx).setPermAsked(asked);
         } catch (Throwable ignored) {
         }
     }

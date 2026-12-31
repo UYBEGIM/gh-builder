@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -117,6 +118,19 @@ public class Guard {
         }
     }
 
+    private static int timeoutHoursOf(Context c) {
+        int hours = 12;
+        try {
+            hours = Prefs.getTimeoutHours(c);
+        } catch (Throwable ignored) {
+            hours = 12;
+        }
+        if (hours <= 0) {
+            hours = 12;
+        }
+        return hours;
+    }
+
     /** 距离下次超时还剩多少毫秒（负数表示已超时） */
     public static long remainingMs(Context ctx) {
         try {
@@ -124,14 +138,11 @@ public class Guard {
             if (c == null) {
                 return 0L;
             }
-            long last = Prefs.getLastCheckin(c);
+            long last = Prefs.getLastCheckIn(c);
             if (last <= 0L) {
                 return -1L;
             }
-            int hours = Prefs.getTimeoutHours(c);
-            if (hours <= 0) {
-                hours = 12;
-            }
+            int hours = timeoutHoursOf(c);
             long timeoutMs = (long) hours * 3600L * 1000L;
             return last + timeoutMs - System.currentTimeMillis();
         } catch (Throwable t) {
@@ -146,13 +157,26 @@ public class Guard {
             if (c == null) {
                 return false;
             }
-            long last = Prefs.getLastCheckin(c);
+            long last = Prefs.getLastCheckIn(c);
             if (last <= 0L) {
                 return false;
             }
             return remainingMs(c) <= 0L;
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    /** 立即检查一次，并重新排程（供广播接收器 / 服务调用） */
+    public static void checkNow(Context ctx) {
+        try {
+            Context c = app(ctx);
+            if (c == null) {
+                return;
+            }
+            check(c);
+            schedule(c);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -168,11 +192,8 @@ public class Guard {
                 return;
             }
             Notifier.ensureChannels(c);
-            int hours = Prefs.getTimeoutHours(c);
-            if (hours <= 0) {
-                hours = 12;
-            }
-            long last = Prefs.getLastCheckin(c);
+            int hours = timeoutHoursOf(c);
+            long last = Prefs.getLastCheckIn(c);
             long now = System.currentTimeMillis();
 
             if (last <= 0L) {
@@ -197,7 +218,13 @@ public class Guard {
             long warnedLast = getWarnedLast(c);
             if (warnedLast != last) {
                 markWarned(c, last);
-                if (Prefs.isAutoSend(c)) {
+                boolean autoSend = false;
+                try {
+                    autoSend = Prefs.isAutoSend(c);
+                } catch (Throwable ignored) {
+                    autoSend = false;
+                }
+                if (autoSend) {
                     sendWarnings(c);
                 }
             }
@@ -208,48 +235,48 @@ public class Guard {
     /** 向所有紧急联系人发送预警短信 */
     private static void sendWarnings(Context c) {
         try {
-            DBHelper db = new DBHelper(c);
             List<DBHelper.Contact> list = null;
+            DBHelper db = null;
             try {
-                list = db.listContacts();
+                db = new DBHelper(c);
+                list = db.getContacts();
             } catch (Throwable ignored) {
-            }
-            try {
-                db.close();
-            } catch (Throwable ignored) {
+                list = null;
+            } finally {
+                try {
+                    if (db != null) {
+                        db.close();
+                    }
+                } catch (Throwable ignored) {
+                }
             }
             if (list == null || list.isEmpty()) {
                 return;
             }
             String text = c.getString(R.string.timeout_sms_text);
             boolean direct = SmsHelper.hasSmsPermission(c);
-            StringBuilder phones = new StringBuilder();
-            int sent = 0;
+            List<String> pending = new ArrayList<String>();
             for (int i = 0; i < list.size(); i++) {
                 DBHelper.Contact ct = list.get(i);
-                if (ct == null || ct.phone == null || ct.phone.trim().length() == 0) {
+                if (ct == null || ct.phone == null) {
+                    continue;
+                }
+                String phone = ct.phone.trim();
+                if (phone.length() == 0) {
                     continue;
                 }
                 if (direct) {
-                    boolean ok = false;
                     try {
-                        ok = SmsHelper.sendSms(c, ct.phone, text);
+                        SmsHelper.sendOne(c, phone, text);
                     } catch (Throwable ignored) {
-                        ok = false;
-                    }
-                    if (ok) {
-                        sent++;
                     }
                 } else {
-                    if (phones.length() > 0) {
-                        phones.append(',');
-                    }
-                    phones.append(ct.phone.trim());
+                    pending.add(phone);
                 }
             }
-            if (!direct && phones.length() > 0) {
+            if (!direct && !pending.isEmpty()) {
                 try {
-                    SmsHelper.sendViaSmsApp(c, phones.toString(), text);
+                    SmsHelper.openSmsApp(c, pending, text);
                 } catch (Throwable ignored) {
                 }
             }

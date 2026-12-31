@@ -11,6 +11,9 @@ import java.util.List;
 
 public class DBHelper extends SQLiteOpenHelper {
 
+    /** 紧急联系人最大数量 */
+    public static final int MAX_CONTACTS = 5;
+
     private static final String DB_NAME = "alive.db";
     private static final int DB_VERSION = 1;
 
@@ -36,6 +39,7 @@ public class DBHelper extends SQLiteOpenHelper {
         public long id;
         public long time;
         public String result;
+        public String status;
 
         public Record() {
         }
@@ -44,14 +48,19 @@ public class DBHelper extends SQLiteOpenHelper {
             this.id = id;
             this.time = time;
             this.result = result;
+            this.status = result;
         }
     }
 
     private static DBHelper instance;
 
     public static synchronized DBHelper get(Context ctx) {
-        if (instance == null) {
-            instance = new DBHelper(ctx.getApplicationContext());
+        if (instance == null && ctx != null) {
+            Context c = ctx.getApplicationContext();
+            if (c == null) {
+                c = ctx;
+            }
+            instance = new DBHelper(c);
         }
         return instance;
     }
@@ -123,6 +132,15 @@ public class DBHelper extends SQLiteOpenHelper {
             closeQuietly(c);
         }
         return list;
+    }
+
+    /** getContacts 的别名 */
+    public List<Contact> listContacts() {
+        try {
+            return getContacts();
+        } catch (Throwable t) {
+            return new ArrayList<Contact>();
+        }
     }
 
     public List<String> getPhones() {
@@ -205,6 +223,15 @@ public class DBHelper extends SQLiteOpenHelper {
         return id;
     }
 
+    /** addRecord 的别名 */
+    public long addHistory(long time, String result) {
+        try {
+            return addRecord(time, result);
+        } catch (Throwable t) {
+            return -1L;
+        }
+    }
+
     public List<Record> getRecords(int limit) {
         List<Record> list = new ArrayList<Record>();
         Cursor c = null;
@@ -219,6 +246,7 @@ public class DBHelper extends SQLiteOpenHelper {
                 r.time = c.getLong(1);
                 r.result = c.getString(2);
                 if (r.result == null) r.result = "";
+                r.status = r.result;
                 list.add(r);
             }
         } catch (Throwable ignored) {
@@ -226,6 +254,15 @@ public class DBHelper extends SQLiteOpenHelper {
             closeQuietly(c);
         }
         return list;
+    }
+
+    /** getRecords 的别名 */
+    public List<Record> getHistory(int limit) {
+        try {
+            return getRecords(limit);
+        } catch (Throwable t) {
+            return new ArrayList<Record>();
+        }
     }
 
     public int clearHistory() {

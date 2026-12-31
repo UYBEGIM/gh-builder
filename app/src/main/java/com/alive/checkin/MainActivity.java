@@ -473,4 +473,10 @@ public class MainActivity extends Activity {
             return "未知错误";
         }
     }
+
+
+    // auto overload by gh-builder local fix
+    public void sendViaSmsApp(android.content.Context _c, String _a1, String _a2) {
+        sendViaSmsApp(_a1, _a2);
+    }
 }

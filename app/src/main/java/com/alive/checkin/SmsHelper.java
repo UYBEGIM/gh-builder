@@ -66,6 +66,15 @@ public class SmsHelper {
         }
     }
 
+    /** sendOne 的别名 */
+    public static boolean sendSms(Context ctx, String phone, String text) {
+        try {
+            return sendOne(ctx, phone, text);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static boolean openSmsApp(Context ctx, List<String> phones, String text) {
         try {
             if (ctx == null || phones == null || phones.isEmpty()) return false;
@@ -104,6 +113,29 @@ public class SmsHelper {
                 }
             } catch (Throwable ignored) {
             }
+            return false;
+        }
+    }
+
+    /**
+     * 用系统短信应用发送。phones 支持逗号分隔的多个号码。
+     */
+    public static boolean sendViaSmsApp(Context ctx, String phones, String text) {
+        try {
+            if (ctx == null || phones == null) return false;
+            String raw = phones.trim();
+            if (raw.length() == 0) return false;
+            List<String> list = new ArrayList<String>();
+            String[] arr = raw.split("[,;]");
+            for (int i = 0; i < arr.length; i++) {
+                String s = arr[i];
+                if (s != null && s.trim().length() > 0) {
+                    list.add(s.trim());
+                }
+            }
+            if (list.isEmpty()) return false;
+            return openSmsApp(ctx, list, text);
+        } catch (Throwable t) {
             return false;
         }
     }
