@@ -175,6 +175,16 @@ public class ChannelListView extends ListView {
         }
     }
 
+    /** 隐藏列表顶部的错误信息 */
+    public void hideError() {
+        try {
+            if (errorHeader != null) {
+                errorHeader.setVisibility(View.GONE);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private boolean isFav(String name) {
         try {
             SharedPreferences prefs = getContext().getSharedPreferences("cloudtv_prefs", Context.MODE_PRIVATE);
