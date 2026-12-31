@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.MediaController;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
@@ -68,7 +69,8 @@ public class PlayerActivity extends Activity {
         } catch (Throwable t) {
             try {
                 showError(getString(R.string.error_play));
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -83,6 +85,13 @@ public class PlayerActivity extends Activity {
         btnFav = findViewById(R.id.btnFav);
         btnFullscreen = findViewById(R.id.btnFullscreen);
 
+        // 给 VideoView 配备系统原生媒体控制器，避免部分机型/流缺少控制器导致无法开始播放
+        try {
+            MediaController controller = new MediaController(this);
+            videoView.setMediaController(controller);
+        } catch (Throwable ignored) {
+        }
+
         btnRetry.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -92,7 +101,8 @@ public class PlayerActivity extends Activity {
                     } else {
                         finish();
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
         btnPrev.setOnClickListener(new View.OnClickListener() {
@@ -100,7 +110,8 @@ public class PlayerActivity extends Activity {
             public void onClick(View v) {
                 try {
                     switchChannel(-1);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
         btnNext.setOnClickListener(new View.OnClickListener() {
@@ -108,7 +119,8 @@ public class PlayerActivity extends Activity {
             public void onClick(View v) {
                 try {
                     switchChannel(1);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
         btnFav.setOnClickListener(new View.OnClickListener() {
@@ -116,7 +128,8 @@ public class PlayerActivity extends Activity {
             public void onClick(View v) {
                 try {
                     toggleFav();
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
         btnFullscreen.setOnClickListener(new View.OnClickListener() {
@@ -124,7 +137,8 @@ public class PlayerActivity extends Activity {
             public void onClick(View v) {
                 try {
                     toggleFullscreen();
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
         videoView.setOnErrorListener(new MediaPlayer.OnErrorListener() {
@@ -141,7 +155,8 @@ public class PlayerActivity extends Activity {
                     hideError();
                     textLoading.setVisibility(View.GONE);
                     videoView.start();
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
         videoView.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -149,7 +164,8 @@ public class PlayerActivity extends Activity {
             public void onCompletion(MediaPlayer mp) {
                 try {
                     showError(getString(R.string.error_play));
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         });
     }
@@ -174,7 +190,8 @@ public class PlayerActivity extends Activity {
                             continue;
                         }
                         channelList.add(new Channel(parts[0].trim(), parts[1].trim(), ""));
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
             if (channelList.isEmpty()) {
@@ -184,7 +201,8 @@ public class PlayerActivity extends Activity {
                     channelList.add(new Channel(name, url, ""));
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private Channel currentChannel() {
@@ -208,7 +226,8 @@ public class PlayerActivity extends Activity {
             currentIndex = next;
             playCurrent();
             toast(R.string.playing);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void playCurrent() {
@@ -216,6 +235,10 @@ public class PlayerActivity extends Activity {
             Channel ch = currentChannel();
             if (ch == null) {
                 showError(getString(R.string.channel_not_found));
+                return;
+            }
+            if (ch.getUrl() == null || ch.getUrl().trim().length() == 0) {
+                showError(getString(R.string.error_play));
                 return;
             }
             hideError();
@@ -227,9 +250,28 @@ public class PlayerActivity extends Activity {
                 showError(getString(R.string.no_network));
                 return;
             }
-            videoView.stopPlayback();
-            videoView.setVideoURI(Uri.parse(ch.getUrl()));
+            try {
+                videoView.stopPlayback();
+            } catch (Throwable ignored) {
+            }
+            Uri uri;
+            try {
+                uri = Uri.parse(ch.getUrl().trim());
+            } catch (Throwable t) {
+                showError(getString(R.string.error_play));
+                return;
+            }
+            if (uri == null) {
+                showError(getString(R.string.error_play));
+                return;
+            }
+            videoView.setVideoURI(uri);
             videoView.requestFocus();
+            // 部分直播流需要显式触发一次 prepare，确保 OnPrepared 回调被触发
+            try {
+                videoView.prepare();
+            } catch (Throwable ignored) {
+            }
         } catch (Throwable t) {
             showError(getString(R.string.error_play));
         }
@@ -262,7 +304,8 @@ public class PlayerActivity extends Activity {
                 toast(R.string.fav_added);
             }
             updateFavButton();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private boolean isFav(String name) {
@@ -280,7 +323,8 @@ public class PlayerActivity extends Activity {
                 return;
             }
             btnFav.setText(isFav(ch.getName()) ? getString(R.string.unfav) : getString(R.string.fav));
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void toggleFullscreen() {
@@ -293,7 +337,8 @@ public class PlayerActivity extends Activity {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 btnFullscreen.setText(R.string.fullscreen);
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void showError(String msg) {
@@ -302,20 +347,27 @@ public class PlayerActivity extends Activity {
             textError.setVisibility(View.VISIBLE);
             textError.setText(msg);
             btnRetry.setVisibility(View.VISIBLE);
-        } catch (Throwable ignored) {}
+            try {
+                videoView.stopPlayback();
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void hideError() {
         try {
             textError.setVisibility(View.GONE);
             btnRetry.setVisibility(View.GONE);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void toast(int resId) {
         try {
             Toast.makeText(this, getString(resId), Toast.LENGTH_SHORT).show();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -325,7 +377,8 @@ public class PlayerActivity extends Activity {
             if (videoView != null && videoView.isPlaying()) {
                 videoView.pause();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -335,7 +388,8 @@ public class PlayerActivity extends Activity {
             if (videoView != null && currentIndex >= 0 && !textError.isShown()) {
                 videoView.resume();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -345,6 +399,7 @@ public class PlayerActivity extends Activity {
             if (videoView != null) {
                 videoView.stopPlayback();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 }
