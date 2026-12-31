@@ -1,90 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">死了吗</string>
+    <string name="app_name">还活着</string>
     <string name="hello">你好，这是你的新应用</string>
     <string name="tap">点我一下</string>
     <string name="tap_count">你点了 %1$d 次</string>
 
-    <string name="tab_checkin">打卡</string>
-    <string name="tab_records">记录</string>
-    <string name="tab_settings">设置</string>
+    <!-- 首页 -->
+    <string name="btn_checkin">报平安</string>
+    <string name="btn_checkin_sub">点一下发送我还活着</string>
+    <string name="last_checkin_never">上次打卡：还没有记录</string>
+    <string name="last_checkin_format">上次打卡：%1$s</string>
+    <string name="countdown_unknown">距离下次超时：计算中</string>
+    <string name="countdown_format">距离下次超时：%1$s</string>
+    <string name="countdown_overdue">已超时，请尽快打卡</string>
+    <string name="status_pending">今日尚未打卡</string>
+    <string name="status_ok">今日已打卡，状态正常</string>
+    <string name="status_overdue">已超时未确认状态</string>
+    <string name="status_disabled">超时守护已关闭</string>
+    <string name="btn_contacts">紧急联系人</string>
+    <string name="btn_history">打卡历史</string>
+    <string name="btn_settings">设置</string>
+    <string name="sms_body">我还活着，这是我报平安的打卡消息。</string>
+    <string name="checkin_sending">正在发送报平安短信…</string>
+    <string name="checkin_ok">已发送报平安短信</string>
+    <string name="checkin_no_contacts">还没有紧急联系人，请先添加联系人</string>
+    <string name="checkin_intent">已打开短信应用，请手动发送</string>
+    <string name="checkin_fail">发送失败：%1$s</string>
 
-    <string name="btn_i_am_alive">我还活着</string>
-    <string name="status_normal">状态正常</string>
-    <string name="status_overdue">已超时，请尽快打卡</string>
-    <string name="never_checkin">还未打卡</string>
-    <string name="label_last_checkin">上次打卡：无</string>
-    <string name="label_last_checkin_fmt">上次打卡：%1$s</string>
-    <string name="duration_fmt">%1$d 天 %2$d 小时 %3$d 分 %4$d 秒</string>
-    <string name="threshold_info_fmt">超时阈值：%1$d 小时</string>
-    <string name="checkin_success">打卡成功</string>
-    <string name="checkin_fail">打卡失败，请重试</string>
-
-    <string name="title_records">打卡记录</string>
-    <string name="empty_records">暂无打卡记录</string>
-    <string name="btn_makeup">补卡</string>
-    <string name="btn_note">备注</string>
-    <string name="btn_delete">删除</string>
-    <string name="dialog_makeup_title">补卡时间</string>
-    <string name="dialog_makeup_hint">格式：2024-01-01 08:30</string>
-    <string name="dialog_note_title">添加备注</string>
-    <string name="dialog_note_hint">请输入备注内容</string>
-    <string name="note_prefix">备注：%1$s</string>
-    <string name="makeup_tag">补卡</string>
-    <string name="btn_ok">确定</string>
-    <string name="btn_cancel">取消</string>
-    <string name="makeup_success">补卡成功</string>
-    <string name="makeup_time_error">时间格式不正确</string>
-    <string name="note_saved">备注已保存</string>
-    <string name="delete_confirm">确认删除这条打卡记录？</string>
-    <string name="deleted">已删除</string>
-
+    <!-- 联系人 -->
     <string name="title_contacts">紧急联系人</string>
+    <string name="contact_add">添加联系人</string>
+    <string name="contact_add_title">添加紧急联系人</string>
+    <string name="contact_edit_title">编辑紧急联系人</string>
+    <string name="contact_name_hint">姓名</string>
+    <string name="contact_phone_hint">手机号</string>
+    <string name="contacts_count">已有 %1$d / %2$d 位联系人</string>
+    <string name="contacts_empty">还没有联系人，点击下方按钮添加</string>
+    <string name="contacts_full">最多只能添加 %1$d 位联系人</string>
+    <string name="contacts_saved">联系人已保存</string>
+    <string name="contacts_deleted">联系人已删除</string>
+    <string name="contacts_delete_confirm">确认删除这个联系人？</string>
+    <string name="contacts_invalid">请填写正确的姓名和手机号</string>
+    <string name="contacts_phone_invalid">手机号格式不正确</string>
+    <string name="contacts_name_empty">请填写姓名</string>
+    <string name="contacts_item_format">%1$s\n%2$s</string>
+
+    <!-- 历史 -->
+    <string name="title_history">打卡历史</string>
+    <string name="history_empty">还没有打卡记录</string>
+    <string name="history_clear">清空记录</string>
+    <string name="history_clear_confirm">确认清空全部打卡记录？</string>
+    <string name="history_cleared">打卡记录已清空</string>
+    <string name="history_item_format">%1$s\n%2$s</string>
+
+    <!-- 设置 -->
+    <string name="title_settings">设置</string>
+    <string name="settings_timeout">倒计时时长（小时）</string>
+    <string name="settings_timeout_hint">请输入 1-72 之间的小时数</string>
+    <string name="settings_enabled">启用超时守护</string>
+    <string name="settings_auto_sms">超时后自动发送预警短信</string>
+    <string name="settings_resident">显示常驻通知</string>
+    <string name="settings_resident_desc">在通知栏常驻显示打卡状态</string>
+    <string name="settings_saved">设置已保存</string>
+    <string name="settings_invalid">请输入 1-72 之间的数字</string>
+
+    <!-- 通知 -->
+    <string name="alert_title">超时提醒</string>
+    <string name="alert_text">已经超过设定时间没有打卡，请尽快报平安。</string>
+    <string name="timeout_notify_title">超时未打卡</string>
+    <string name="channel_alert">超时提醒</string>
+    <string name="channel_resident">常驻提醒</string>
+    <string name="resident_text">还活着正在守护你</string>
+    <string name="resident_overdue">已超时未打卡，请尽快报平安</string>
+    <string name="resident_never">还没有打卡记录</string>
+    <string name="resident_format">上次打卡：%1$s</string>
+    <string name="timeout_sms_text">已超时未确认状态，可能发生意外，请尽快联系确认。</string>
+
+    <!-- 通用 -->
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="save">保存</string>
+    <string name="edit">编辑</string>
+    <string name="back">返回</string>
+    <string name="add">添加</string>
+    <string name="confirm">确认</string>
     <string name="btn_add_contact">添加联系人</string>
-    <string name="empty_contacts">还没有紧急联系人</string>
-    <string name="contact_dialog_title">添加联系人</string>
-    <string name="hint_name">姓名</string>
-    <string name="hint_phone">手机号</string>
-    <string name="contact_added">联系人已添加</string>
-    <string name="contact_error">请填写正确的姓名和手机号</string>
-    <string name="contact_deleted">联系人已删除</string>
-    <string name="contact_delete_confirm">确认删除这个联系人？</string>
-
-    <string name="title_threshold">超时阈值（小时）</string>
-    <string name="threshold_24">24 小时</string>
-    <string name="threshold_48">48 小时</string>
-    <string name="threshold_72">72 小时</string>
-    <string name="threshold_changed">阈值已修改为 %1$d 小时</string>
-
-    <string name="btn_battery">加入省电白名单</string>
-    <string name="battery_hint">请允许本应用后台运行，否则提醒可能延迟。</string>
-    <string name="battery_unavailable">无法打开该设置，请手动在系统设置中允许后台运行</string>
-    <string name="btn_export">导出打卡记录</string>
-    <string name="btn_clear">清空重置数据</string>
-    <string name="clear_confirm">确认清空全部打卡记录和联系人？此操作不可恢复。</string>
-    <string name="cleared">已清空全部数据</string>
-    <string name="export_success">导出成功：%1$s</string>
-    <string name="export_failed">导出失败</string>
-    <string name="export_dialog_title">导出内容预览</string>
-    <string name="export_empty">暂无记录可导出</string>
-    <string name="about_text">本应用的所有数据仅保存在本机，不联网、不注册账号。\n超过设定时间未打卡，会自动给紧急联系人发送预警短信。</string>
-
-    <string name="sms_template">【死了吗】我已超过 %1$d 小时没有打卡，可能出了状况，请尽快联系我。</string>
-    <string name="notif_channel_name">超时提醒</string>
-    <string name="notif_title">该打卡了</string>
-    <string name="notif_text">已经超过 %1$d 小时没有打卡，请点击「我还活着」。</string>
-    <string name="sms_sent">已向 %1$d 位紧急联系人发送预警短信</string>
-    <string name="sms_no_contacts">没有紧急联系人，无法发送预警短信</string>
-    <string name="sms_failed">短信发送失败，请检查短信权限</string>
-    <string name="permission_needed">需要短信与通知权限才能发送预警</string>
-
-    <!-- 补充：代码里引用但之前漏定义的文字 -->
-    <string name="perm_granted">已授权</string>
-    <string name="perm_denied">未授权</string>
-    <string name="copied">已复制到剪贴板</string>
-    <string name="btn_copy">复制</string>
-    <string name="dialog_close">关闭</string>
-    <string name="btn_close">关闭</string>
-    <string name="copy_failed">复制失败</string>
-    <string name="export_copied">导出内容已复制</string>
+    <string name="btn_save">保存</string>
+    <string name="btn_back">返回</string>
+    <string name="btn_clear">清空记录</string>
+    <string name="btn_edit">编辑</string>
+    <string name="btn_delete">删除</string>
+    <string name="permission_denied">没有短信权限，将使用短信应用发送</string>
+    <string name="no_sms_app">没有可用的短信应用</string>
 </resources>

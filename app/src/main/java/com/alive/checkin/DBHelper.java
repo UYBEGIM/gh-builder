@@ -9,54 +9,64 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 本地 SQLite：打卡记录 + 紧急联系人。
- */
 public class DBHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "alive.db";
     private static final int DB_VERSION = 1;
 
-    public static final String TABLE_CHECKIN = "checkin";
-    public static final String TABLE_CONTACT = "contact";
+    private static final String T_CONTACTS = "contacts";
+    private static final String T_HISTORY = "history";
 
-    public static final int TYPE_NORMAL = 0;
-    public static final int TYPE_MAKEUP = 1;
+    public static class Contact {
+        public long id;
+        public String name;
+        public String phone;
+
+        public Contact() {
+        }
+
+        public Contact(long id, String name, String phone) {
+            this.id = id;
+            this.name = name;
+            this.phone = phone;
+        }
+    }
+
+    public static class Record {
+        public long id;
+        public long time;
+        public String result;
+
+        public Record() {
+        }
+
+        public Record(long id, long time, String result) {
+            this.id = id;
+            this.time = time;
+            this.result = result;
+        }
+    }
 
     private static DBHelper instance;
 
     public static synchronized DBHelper get(Context ctx) {
         if (instance == null) {
-            try {
-                if (ctx != null) {
-                    Context app = ctx.getApplicationContext();
-                    if (app == null) {
-                        app = ctx;
-                    }
-                    instance = new DBHelper(app);
-                }
-            } catch (Throwable ignored) {
-            }
+            instance = new DBHelper(ctx.getApplicationContext());
         }
         return instance;
     }
 
-    private DBHelper(Context context) {
+    public DBHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
         try {
-            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_CHECKIN + " ("
-                    + "_id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "time INTEGER, "
-                    + "note TEXT, "
-                    + "type INTEGER DEFAULT 0)");
-            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_CONTACT + " ("
-                    + "_id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "name TEXT, "
-                    + "phone TEXT)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + T_CONTACTS
+                    + " (_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + T_HISTORY
+                    + " (_id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER, result TEXT)");
         } catch (Throwable ignored) {
         }
     }
@@ -64,249 +74,167 @@ public class DBHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         try {
-            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_CHECKIN + " ("
-                    + "_id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "time INTEGER, "
-                    + "note TEXT, "
-                    + "type INTEGER DEFAULT 0)");
-            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_CONTACT + " ("
-                    + "_id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "name TEXT, "
-                    + "phone TEXT)");
+            onCreate(db);
         } catch (Throwable ignored) {
         }
     }
 
-    /** 打卡记录实体 */
-    public static class Checkin {
-        public long id;
-        public long time;
-        public String note = "";
-        public int type = TYPE_NORMAL;
-    }
-
-    /** 紧急联系人实体 */
-    public static class Contact {
-        public long id;
-        public String name = "";
-        public String phone = "";
-    }
-
-    // ---------------- 打卡记录 ----------------
-
-    public long addCheckin(long time, String note, int type) {
-        long id = -1L;
+    @Override
+    public void onOpen(SQLiteDatabase db) {
         try {
-            SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return -1L;
+            super.onOpen(db);
+            if (!db.isReadOnly()) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS " + T_CONTACTS
+                        + " (_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT)");
+                db.execSQL("CREATE TABLE IF NOT EXISTS " + T_HISTORY
+                        + " (_id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER, result TEXT)");
             }
-            ContentValues cv = new ContentValues();
-            cv.put("time", time);
-            cv.put("note", note == null ? "" : note);
-            cv.put("type", type);
-            id = db.insert(TABLE_CHECKIN, null, cv);
         } catch (Throwable ignored) {
         }
-        return id;
     }
 
-    public List<Checkin> getAllCheckins() {
-        List<Checkin> list = new ArrayList<Checkin>();
+    private void closeQuietly(Cursor c) {
+        try {
+            if (c != null && !c.isClosed()) {
+                c.close();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public List<Contact> getContacts() {
+        List<Contact> list = new ArrayList<Contact>();
         Cursor c = null;
         try {
             SQLiteDatabase db = getReadableDatabase();
-            if (db == null) {
-                return list;
-            }
-            c = db.query(TABLE_CHECKIN, new String[]{"_id", "time", "note", "type"},
-                    null, null, null, null, "time DESC");
-            if (c != null) {
-                while (c.moveToNext()) {
-                    Checkin item = new Checkin();
-                    item.id = c.getLong(0);
-                    item.time = c.getLong(1);
-                    String n = c.getString(2);
-                    item.note = n == null ? "" : n;
-                    item.type = c.getInt(3);
-                    list.add(item);
-                }
+            c = db.query(T_CONTACTS, new String[]{"_id", "name", "phone"},
+                    null, null, null, null, "_id ASC");
+            while (c != null && c.moveToNext()) {
+                Contact ct = new Contact();
+                ct.id = c.getLong(0);
+                ct.name = c.getString(1);
+                ct.phone = c.getString(2);
+                if (ct.name == null) ct.name = "";
+                if (ct.phone == null) ct.phone = "";
+                list.add(ct);
             }
         } catch (Throwable ignored) {
         } finally {
-            try {
-                if (c != null) {
-                    c.close();
-                }
-            } catch (Throwable ignored) {
-            }
+            closeQuietly(c);
         }
         return list;
     }
 
-    public long getLastCheckinTime() {
-        long result = 0L;
-        Cursor c = null;
+    public List<String> getPhones() {
+        List<String> phones = new ArrayList<String>();
         try {
-            SQLiteDatabase db = getReadableDatabase();
-            if (db == null) {
-                return 0L;
-            }
-            c = db.rawQuery("SELECT MAX(time) FROM " + TABLE_CHECKIN, null);
-            if (c != null && c.moveToFirst()) {
-                result = c.getLong(0);
+            List<Contact> list = getContacts();
+            for (int i = 0; i < list.size(); i++) {
+                Contact ct = list.get(i);
+                if (ct != null && ct.phone != null && ct.phone.trim().length() > 0) {
+                    phones.add(ct.phone.trim());
+                }
             }
         } catch (Throwable ignored) {
-        } finally {
-            try {
-                if (c != null) {
-                    c.close();
-                }
-            } catch (Throwable ignored) {
-            }
         }
-        return result;
+        return phones;
     }
 
-    public int getCheckinCount() {
+    public int countContacts() {
         int count = 0;
         Cursor c = null;
         try {
             SQLiteDatabase db = getReadableDatabase();
-            if (db == null) {
-                return 0;
-            }
-            c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_CHECKIN, null);
+            c = db.rawQuery("SELECT COUNT(*) FROM " + T_CONTACTS, null);
             if (c != null && c.moveToFirst()) {
                 count = c.getInt(0);
             }
         } catch (Throwable ignored) {
         } finally {
-            try {
-                if (c != null) {
-                    c.close();
-                }
-            } catch (Throwable ignored) {
-            }
+            closeQuietly(c);
         }
         return count;
     }
 
-    public boolean updateCheckinNote(long id, String note) {
-        try {
-            SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return false;
-            }
-            ContentValues cv = new ContentValues();
-            cv.put("note", note == null ? "" : note);
-            int rows = db.update(TABLE_CHECKIN, cv, "_id=?", new String[]{String.valueOf(id)});
-            return rows > 0;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public boolean deleteCheckin(long id) {
-        try {
-            SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return false;
-            }
-            int rows = db.delete(TABLE_CHECKIN, "_id=?", new String[]{String.valueOf(id)});
-            return rows > 0;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public boolean clearCheckins() {
-        try {
-            SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return false;
-            }
-            db.delete(TABLE_CHECKIN, null, null);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    // ---------------- 紧急联系人 ----------------
-
     public long addContact(String name, String phone) {
-        long id = -1L;
+        long id = -1;
         try {
             SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return -1L;
-            }
             ContentValues cv = new ContentValues();
             cv.put("name", name == null ? "" : name);
             cv.put("phone", phone == null ? "" : phone);
-            id = db.insert(TABLE_CONTACT, null, cv);
+            id = db.insert(T_CONTACTS, null, cv);
         } catch (Throwable ignored) {
         }
         return id;
     }
 
-    public List<Contact> getAllContacts() {
-        List<Contact> list = new ArrayList<Contact>();
+    public int updateContact(long id, String name, String phone) {
+        int rows = 0;
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            ContentValues cv = new ContentValues();
+            cv.put("name", name == null ? "" : name);
+            cv.put("phone", phone == null ? "" : phone);
+            rows = db.update(T_CONTACTS, cv, "_id = ?", new String[]{String.valueOf(id)});
+        } catch (Throwable ignored) {
+        }
+        return rows;
+    }
+
+    public int deleteContact(long id) {
+        int rows = 0;
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            rows = db.delete(T_CONTACTS, "_id = ?", new String[]{String.valueOf(id)});
+        } catch (Throwable ignored) {
+        }
+        return rows;
+    }
+
+    public long addRecord(long time, String result) {
+        long id = -1;
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            ContentValues cv = new ContentValues();
+            cv.put("time", time);
+            cv.put("result", result == null ? "" : result);
+            id = db.insert(T_HISTORY, null, cv);
+        } catch (Throwable ignored) {
+        }
+        return id;
+    }
+
+    public List<Record> getRecords(int limit) {
+        List<Record> list = new ArrayList<Record>();
         Cursor c = null;
         try {
             SQLiteDatabase db = getReadableDatabase();
-            if (db == null) {
-                return list;
-            }
-            c = db.query(TABLE_CONTACT, new String[]{"_id", "name", "phone"},
-                    null, null, null, null, "_id ASC");
-            if (c != null) {
-                while (c.moveToNext()) {
-                    Contact item = new Contact();
-                    item.id = c.getLong(0);
-                    String n = c.getString(1);
-                    String p = c.getString(2);
-                    item.name = n == null ? "" : n;
-                    item.phone = p == null ? "" : p;
-                    list.add(item);
-                }
+            String lim = (limit > 0) ? String.valueOf(limit) : null;
+            c = db.query(T_HISTORY, new String[]{"_id", "time", "result"},
+                    null, null, null, null, "time DESC", lim);
+            while (c != null && c.moveToNext()) {
+                Record r = new Record();
+                r.id = c.getLong(0);
+                r.time = c.getLong(1);
+                r.result = c.getString(2);
+                if (r.result == null) r.result = "";
+                list.add(r);
             }
         } catch (Throwable ignored) {
         } finally {
-            try {
-                if (c != null) {
-                    c.close();
-                }
-            } catch (Throwable ignored) {
-            }
+            closeQuietly(c);
         }
         return list;
     }
 
-    public boolean deleteContact(long id) {
+    public int clearHistory() {
+        int rows = 0;
         try {
             SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return false;
-            }
-            int rows = db.delete(TABLE_CONTACT, "_id=?", new String[]{String.valueOf(id)});
-            return rows > 0;
+            rows = db.delete(T_HISTORY, null, null);
         } catch (Throwable ignored) {
-            return false;
         }
-    }
-
-    public boolean clearContacts() {
-        try {
-            SQLiteDatabase db = getWritableDatabase();
-            if (db == null) {
-                return false;
-            }
-            db.delete(TABLE_CONTACT, null, null);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return rows;
     }
 }

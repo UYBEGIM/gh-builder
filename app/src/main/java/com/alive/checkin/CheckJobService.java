@@ -4,9 +4,9 @@ import android.app.job.JobParameters;
 import android.app.job.JobService;
 
 /**
- * 兜底检查任务：JobScheduler 触发时，检查是否超时并发送预警。
+ * 周期检查任务（JobScheduler），后台执行一次 Guard.check()。
  */
-public class AliveJobService extends JobService {
+public class CheckJobService extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
@@ -15,7 +15,7 @@ public class AliveJobService extends JobService {
                 @Override
                 public void run() {
                     try {
-                        OverdueChecker.checkAndAlert(AliveJobService.this);
+                        Guard.check(getApplicationContext());
                     } catch (Throwable ignored) {
                     }
                     try {
@@ -24,20 +24,18 @@ public class AliveJobService extends JobService {
                     }
                 }
             });
-            t.setDaemon(true);
             t.start();
-            return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
             try {
                 jobFinished(params, false);
-            } catch (Throwable ignored2) {
+            } catch (Throwable ignored) {
             }
-            return false;
         }
+        return true;
     }
 
     @Override
     public boolean onStopJob(JobParameters params) {
-        return false;
+        return true;
     }
 }

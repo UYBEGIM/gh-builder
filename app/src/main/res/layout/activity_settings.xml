@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/textTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="设置"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="@color/text" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="超时提醒时长（小时）"
+            android:textSize="16sp"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/editTimeout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:inputType="number"
+            android:maxLength="4"
+            android:hint="例如 12"
+            android:textColor="@color/text"
+            android:textColorHint="@color/textSecondary"
+            android:background="@color/card"
+            android:padding="12dp" />
+
+        <CheckBox
+            android:id="@+id/checkGuard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="开启超时守护（定时检查）"
+            android:textColor="@color/text" />
+
+        <CheckBox
+            android:id="@+id/checkAutoSms"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="超时后自动给联系人发送预警短信"
+            android:textColor="@color/text" />
+
+        <CheckBox
+            android:id="@+id/checkResident"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="显示常驻提醒通知"
+            android:textColor="@color/text" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="说明：打卡后重新开始倒计时；超时未打卡会发出提醒通知。应用纯本地运行，不联网。"
+            android:textSize="13sp"
+            android:textColor="@color/textSecondary" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="保存设置"
+            android:textColor="@color/white"
+            android:background="@color/primary" />
+    </LinearLayout>
+</ScrollView>
