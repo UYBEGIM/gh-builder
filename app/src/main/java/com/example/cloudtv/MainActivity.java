@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
             }
         }
         if (last != null) {
-            throw last;
+            throw new RuntimeException(last);
         }
         throw new Exception("empty response");
     }
@@ -409,7 +409,7 @@ public class MainActivity extends Activity {
             return list;
         }
         try {
-            if (text.startsWith("\uFEFF")) {
+            if (text.startsWith("﻿")) {
                 text = text.substring(1);
             }
         } catch (Throwable ignored) {}
