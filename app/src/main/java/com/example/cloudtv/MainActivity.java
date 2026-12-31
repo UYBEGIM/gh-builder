@@ -609,4 +609,14 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
         }
     }
+
+    private void toast(String msg) {
+        try {
+            if (msg == null) {
+                return;
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {
+        }
+    }
 }
