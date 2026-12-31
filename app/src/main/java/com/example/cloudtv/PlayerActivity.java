@@ -173,7 +173,7 @@ public class PlayerActivity extends Activity {
                         if (parts.length < 2) {
                             continue;
                         }
-                        channelList.add(new Channel(parts[0].trim(), parts[1].trim()));
+                        channelList.add(new Channel(parts[0].trim(), parts[1].trim(), ""));
                     } catch (Throwable ignored) {}
                 }
             }
@@ -181,7 +181,7 @@ public class PlayerActivity extends Activity {
                 String name = intent.getStringExtra(EXTRA_CHANNEL_NAME);
                 String url = intent.getStringExtra(EXTRA_CHANNEL_URL);
                 if (name != null && url != null) {
-                    channelList.add(new Channel(name, url));
+                    channelList.add(new Channel(name, url, ""));
                 }
             }
         } catch (Throwable ignored) {}
@@ -344,7 +344,6 @@ public class PlayerActivity extends Activity {
         try {
             if (videoView != null) {
                 videoView.stopPlayback();
-                videoView.release();
             }
         } catch (Throwable ignored) {}
     }

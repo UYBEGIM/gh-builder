@@ -23,4 +23,6 @@
     <item type="id" name="btnFullscreen" />
     <item type="id" name="channelListView" />
     <item type="id" name="textLoading" />
+    <color name="text_primary">#FF4F6BED</color>
+    <item type="id" name="textChannelCategory" />
 </resources>

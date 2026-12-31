@@ -324,7 +324,7 @@ public class MainActivity extends Activity {
                 if (name.length() == 0 || url.length() == 0) {
                     continue;
                 }
-                list.add(new Channel(name, url));
+                list.add(new Channel(name, url, ""));
             } catch (Throwable ignored) {}
         }
         return list;
