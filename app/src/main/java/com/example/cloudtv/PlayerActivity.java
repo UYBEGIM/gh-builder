@@ -265,13 +265,10 @@ public class PlayerActivity extends Activity {
                 showError(getString(R.string.error_play));
                 return;
             }
+            // setVideoURI 内部会自动完成 prepare，并通过 OnPrepared 回调触发播放，
+            // VideoView 没有对外暴露 prepare() 方法，因此这里不需要也不允许显式调用
             videoView.setVideoURI(uri);
             videoView.requestFocus();
-            // 部分直播流需要显式触发一次 prepare，确保 OnPrepared 回调被触发
-            try {
-                videoView.prepare();
-            } catch (Throwable ignored) {
-            }
         } catch (Throwable t) {
             showError(getString(R.string.error_play));
         }
