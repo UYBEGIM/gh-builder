@@ -20,6 +20,7 @@ import java.util.Map;
 
 /**
  * 支持下拉刷新的频道列表：列表滚动到顶部继续下拉时触发刷新回调。
+ * 同时支持按关键字过滤频道（供主页搜索框使用）。
  */
 public class ChannelListView extends ListView {
 
@@ -46,9 +47,11 @@ public class ChannelListView extends ListView {
     private TextView pullHeader;
     private TextView errorHeader;
 
-    private final List<Channel> channelList = new ArrayList<Channel>();
+    private final List<Channel> allChannels = new ArrayList<Channel>();
+    private final List<Channel> displayChannels = new ArrayList<Channel>();
     private final Map<String, String> categoryMap = new HashMap<String, String>();
     private String lastWatched;
+    private String currentKeyword = "";
     private ChannelAdapter adapter;
 
     public ChannelListView(Context context) {
@@ -80,7 +83,7 @@ public class ChannelListView extends ListView {
 
             errorHeader = new TextView(context);
             errorHeader.setGravity(Gravity.CENTER);
-            errorHeader.setTextColor(context.getResources().getColor(R.color.text_secondary));
+            errorHeader.setTextColor(context.getResources().getColor(R.color.error_text));
             errorHeader.setPadding(0, pad, 0, pad);
             errorHeader.setVisibility(View.GONE);
             addHeaderView(errorHeader);
@@ -134,20 +137,61 @@ public class ChannelListView extends ListView {
     /** 填充频道列表数据并刷新界面 */
     public void setChannels(List<Channel> list, Map<String, String> categories) {
         try {
-            channelList.clear();
+            allChannels.clear();
             categoryMap.clear();
             if (list != null) {
-                channelList.addAll(list);
+                allChannels.addAll(list);
             }
             if (categories != null) {
                 categoryMap.putAll(categories);
             }
+            applyFilter();
             hideError();
             if (adapter != null) {
                 adapter.notifyDataSetChanged();
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 按关键字过滤频道；关键字为空时展示全部频道。
+     */
+    public void setFilter(String keyword) {
+        try {
+            currentKeyword = keyword == null ? "" : keyword.trim();
+            applyFilter();
+            if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void applyFilter() {
+        displayChannels.clear();
+        try {
+            if (currentKeyword.length() == 0) {
+                displayChannels.addAll(allChannels);
+            } else {
+                String kw = currentKeyword.toLowerCase();
+                for (Channel c : allChannels) {
+                    try {
+                        String name = c.getName();
+                        if (name != null && name.toLowerCase().contains(kw)) {
+                            displayChannels.add(c);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 当前展示的频道数量 */
+    public int getFilteredCount() {
+        return displayChannels.size();
     }
 
     /** 标记最近观看的频道，用于列表高亮 */
@@ -264,13 +308,13 @@ public class ChannelListView extends ListView {
 
         @Override
         public int getCount() {
-            return channelList.size();
+            return displayChannels.size();
         }
 
         @Override
         public Object getItem(int position) {
-            if (position >= 0 && position < channelList.size()) {
-                return channelList.get(position);
+            if (position >= 0 && position < displayChannels.size()) {
+                return displayChannels.get(position);
             }
             return null;
         }
@@ -287,21 +331,24 @@ public class ChannelListView extends ListView {
                 if (row == null) {
                     row = inflater.inflate(R.layout.item_channel, parent, false);
                 }
-                Channel channel = channelList.get(position);
+                Channel channel = displayChannels.get(position);
                 TextView nameView = row.findViewById(R.id.textChannelName);
                 TextView categoryView = row.findViewById(R.id.textChannelCategory);
                 if (nameView != null) {
                     String name = channel.getName();
                     String prefix = isFav(name) ? "\u2605 " : "";
-                    if (name.equals(lastWatched)) {
+                    if (name != null && name.equals(lastWatched)) {
                         nameView.setTextColor(getContext().getResources().getColor(R.color.text_primary));
                     } else {
-                        nameView.setTextColor(getContext().getResources().getColor(R.color.text_secondary));
+                        nameView.setTextColor(getContext().getResources().getColor(R.color.text));
                     }
-                    nameView.setText(prefix + name);
+                    nameView.setText(prefix + (name == null ? "" : name));
                 }
                 if (categoryView != null) {
-                    String category = categoryMap.get(channel.getName());
+                    String category = channel.getCategory();
+                    if (category == null || category.length() == 0) {
+                        category = categoryMap.get(channel.getName());
+                    }
                     categoryView.setText(category == null ? "" : category);
                 }
             } catch (Throwable ignored) {

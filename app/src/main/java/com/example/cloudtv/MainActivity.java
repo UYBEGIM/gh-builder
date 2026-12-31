@@ -7,12 +7,14 @@ import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -69,7 +71,8 @@ public class MainActivity extends Activity {
                             prefs.edit().remove("fav_" + name).apply();
                             toast(R.string.fav_removed);
                         }
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
             listView.setOnRefreshListener(new ChannelListView.OnRefreshListener() {
@@ -85,7 +88,8 @@ public class MainActivity extends Activity {
                     public void onClick(View v) {
                         try {
                             loadChannels(true);
-                        } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                        }
                     }
                 });
             }
@@ -93,7 +97,8 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             try {
                 toast(R.string.error_generic);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -106,7 +111,8 @@ public class MainActivity extends Activity {
             }
             String last = prefs.getString(KEY_LAST_WATCHED, null);
             listView.setLastWatched(last);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private boolean isNetworkAvailable() {
@@ -133,7 +139,8 @@ public class MainActivity extends Activity {
                     public void run() {
                         try {
                             listView.setRefreshing(false);
-                        } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                        }
                         toast(R.string.no_network);
                     }
                 });
@@ -154,7 +161,8 @@ public class MainActivity extends Activity {
                                     public void run() {
                                         try {
                                             listView.setRefreshing(false);
-                                        } catch (Throwable ignored) {}
+                                        } catch (Throwable ignored) {
+                                        }
                                         toast(R.string.load_fail_cache_used);
                                     }
                                 });
@@ -165,7 +173,8 @@ public class MainActivity extends Activity {
                                         try {
                                             listView.setRefreshing(false);
                                             listView.showError(getString(R.string.load_fail));
-                                        } catch (Throwable ignored) {}
+                                        } catch (Throwable ignored) {
+                                        }
                                         toast(R.string.load_fail);
                                     }
                                 });
@@ -175,14 +184,15 @@ public class MainActivity extends Activity {
                         if (fromRemote) {
                             writeCache(text);
                         }
-                        applyChannels(text);
+                        final int count = applyChannels(text);
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 try {
                                     listView.setRefreshing(false);
-                                    toast(R.string.load_success);
-                                } catch (Throwable ignored) {}
+                                    toast(getString(R.string.update_success, count));
+                                } catch (Throwable ignored) {
+                                }
                             }
                         });
                     } catch (Throwable t) {
@@ -192,7 +202,8 @@ public class MainActivity extends Activity {
                             public void run() {
                                 try {
                                     listView.setRefreshing(false);
-                                } catch (Throwable ignored) {}
+                                } catch (Throwable ignored) {
+                                }
                                 if (cache != null && cache.trim().length() > 0) {
                                     applyChannels(cache);
                                     toast(R.string.load_fail_cache_used);
@@ -224,41 +235,41 @@ public class MainActivity extends Activity {
                     public void run() {
                         try {
                             listView.showError(getString(R.string.load_fail));
-                        } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                        }
                     }
                 });
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
      * 拉取远端频道列表：先尝试 http 地址，失败时回退 https 地址。
+     * 全部失败时返回空字符串，由上层走缓存兜底，避免异常导致列表获取失败。
      */
-    private String fetchRemote() throws Exception {
+    private String fetchRemote() {
         String httpsUrl = SOURCE_URL;
         try {
             httpsUrl = SOURCE_URL.replaceFirst("^http://", "https://");
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         String[] candidates = new String[] { SOURCE_URL, httpsUrl };
-        Throwable last = null;
         for (String candidate : candidates) {
             try {
                 String text = fetchUrl(candidate);
                 if (text != null && text.trim().length() > 0) {
                     return text;
                 }
-            } catch (Throwable t) {
-                last = t;
+            } catch (Throwable ignored) {
             }
         }
-        if (last != null) {
-            throw new RuntimeException(last);
-        }
-        throw new Exception("empty response");
+        return "";
     }
 
     /**
      * 请求单个地址，自动跟随重定向、解压 gzip、按响应头声明的编码读取。
+     * 3xx 等可跟随状态码同样读取响应体，避免未跟随的重定向被误判为失败。
      */
     private String fetchUrl(String urlStr) throws Exception {
         HttpURLConnection conn = null;
@@ -268,18 +279,23 @@ public class MainActivity extends Activity {
         try {
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(15000);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
             conn.setInstanceFollowRedirects(true);
             conn.setUseCaches(false);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("User-Agent", "CloudTV/1.0");
             conn.setRequestProperty("Accept", "*/*");
+            conn.setRequestProperty("Accept-Encoding", "identity");
             int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) {
+            if (code < 200 || code >= 400) {
                 return null;
             }
-            rawIn = conn.getInputStream();
+            InputStream errIn = conn.getErrorStream();
+            rawIn = (errIn != null) ? errIn : conn.getInputStream();
+            if (rawIn == null) {
+                return null;
+            }
             try {
                 String enc = conn.getContentEncoding();
                 if (enc != null && enc.toLowerCase().contains("gzip")) {
@@ -314,12 +330,15 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-            } catch (Throwable ignored) {}
-            try {
-                reader = new BufferedReader(new InputStreamReader(in, charsetName));
             } catch (Throwable ignored) {
-                reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             }
+            BufferedReader csReader;
+            try {
+                csReader = new BufferedReader(new InputStreamReader(in, charsetName));
+            } catch (Throwable ignored) {
+                csReader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            }
+            reader = csReader;
             StringBuilder sb = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {
@@ -327,27 +346,38 @@ public class MainActivity extends Activity {
             }
             return sb.toString();
         } finally {
-            try { if (reader != null) { reader.close(); } } catch (Throwable ignored) {}
+            try {
+                if (reader != null) {
+                    reader.close();
+                }
+            } catch (Throwable ignored) {
+            }
             try {
                 if (in != null) {
                     in.close();
                 } else if (rawIn != null) {
                     rawIn.close();
                 }
-            } catch (Throwable ignored) {}
-            try { if (conn != null) { conn.disconnect(); } } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            } catch (Throwable ignored) {
+            }
         }
     }
 
     private String readCacheText() throws Exception {
         File f = new File(getCacheDir(), CACHE_FILE);
-        if (!f.exists()) {
+        if (!f.exists() || f.length() <= 0) {
             return null;
         }
         InputStream in = null;
         BufferedReader reader = null;
         try {
-            in = new java.io.FileInputStream(f);
+            in = new FileInputStream(f);
             reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             StringBuilder sb = new StringBuilder();
             String line;
@@ -356,8 +386,18 @@ public class MainActivity extends Activity {
             }
             return sb.toString();
         } finally {
-            try { if (reader != null) { reader.close(); } } catch (Throwable ignored) {}
-            try { if (in != null) { in.close(); } } catch (Throwable ignored) {}
+            try {
+                if (reader != null) {
+                    reader.close();
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -378,41 +418,101 @@ public class MainActivity extends Activity {
                 writer.write(text);
                 writer.flush();
             } finally {
-                try { if (writer != null) { writer.close(); } } catch (Throwable ignored) {}
+                try {
+                    if (writer != null) {
+                        writer.close();
+                    }
+                } catch (Throwable ignored) {
+                }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
-    private void applyChannels(String text) {
+    /** 解析频道文本并填充列表，返回成功解析的频道数量 */
+    private int applyChannels(String text) {
         try {
             List<Channel> list = parseChannels(text);
             channels.clear();
             channels.addAll(list);
-            final Map<String, String> categories = new HashMap<String, String>();
+            Map<String, String> categories = buildCategoryMap(list);
+            final Map<String, String> categoryCopy = new HashMap<String, String>(categories);
             final List<Channel> copy = new ArrayList<Channel>(list);
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         if (listView != null) {
-                            listView.setChannels(copy, categories);
+                            listView.setChannels(copy, categoryCopy);
                         }
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
-        } catch (Throwable ignored) {}
+            return list.size();
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
+    /** 按频道名首字符生成分类映射，用于列表页分组标签展示 */
+    private Map<String, String> buildCategoryMap(List<Channel> list) {
+        Map<String, String> map = new HashMap<String, String>();
+        try {
+            for (Channel c : list) {
+                if (c == null) {
+                    continue;
+                }
+                String name = c.getName();
+                if (TextUtils.isEmpty(name)) {
+                    continue;
+                }
+                String category = getCategoryLabel(name);
+                if (!map.containsKey(name)) {
+                    map.put(name, category);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return map;
+    }
+
+    private String getCategoryLabel(String name) {
+        try {
+            if (name == null || name.length() == 0) {
+                return getString(R.string.category_default);
+            }
+            char ch = name.charAt(0);
+            if (ch >= '0' && ch <= '9') {
+                return "0-9";
+            }
+            if (ch >= 'A' && ch <= 'Z') {
+                return "A-Z";
+            }
+            if (ch >= 'a' && ch <= 'z') {
+                return "a-z";
+            }
+            return getString(R.string.category_default);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /**
+     * 解析频道列表文本，兼容 "频道名,地址"、"频道名|地址"、"频道名 地址"、"频道名\t地址"
+     * 等分隔方式；无法解析的行自动跳过，保证部分行出错也不影响整体。
+     */
     private List<Channel> parseChannels(String text) {
         List<Channel> list = new ArrayList<Channel>();
         if (text == null) {
             return list;
         }
         try {
-            if (text.startsWith("﻿")) {
+            if (text.startsWith("\uFEFF")) {
                 text = text.substring(1);
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         String[] lines = text.split("\\r?\\n");
         for (String raw : lines) {
             try {
@@ -420,26 +520,49 @@ public class MainActivity extends Activity {
                 if (line.length() == 0 || line.startsWith("#")) {
                     continue;
                 }
-                String[] parts;
-                if (line.indexOf(',') >= 0) {
-                    parts = line.split(",", 2);
-                } else if (line.indexOf('\t') >= 0) {
-                    parts = line.split("\t", 2);
-                } else {
+                int sep = findSeparator(line);
+                if (sep <= 0) {
                     continue;
                 }
-                if (parts.length < 2) {
-                    continue;
-                }
-                String name = parts[0].trim();
-                String url = parts[1].trim();
+                String name = line.substring(0, sep).trim();
+                String url = line.substring(sep + 1).trim();
+                name = stripQuotes(name);
+                url = stripQuotes(url);
                 if (name.length() == 0 || url.length() == 0) {
                     continue;
                 }
                 list.add(new Channel(name, url, ""));
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
         return list;
+    }
+
+    private int findSeparator(String line) {
+        int best = -1;
+        char[] seps = new char[] { ',', '，', '|', '\t', ' ', ':', '：', '/' };
+        for (char c : seps) {
+            int idx = line.indexOf(c);
+            if (idx > 0 && (best < 0 || idx < best)) {
+                best = idx;
+            }
+        }
+        return best;
+    }
+
+    private String stripQuotes(String s) {
+        if (s == null) {
+            return "";
+        }
+        String t = s.trim();
+        if (t.length() >= 2) {
+            char first = t.charAt(0);
+            char last = t.charAt(t.length() - 1);
+            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                return t.substring(1, t.length() - 1).trim();
+            }
+        }
+        return t;
     }
 
     private void playChannel(Channel channel, int position) {
@@ -474,7 +597,8 @@ public class MainActivity extends Activity {
                 String name = c.getName().replace("\t", " ").replace("\n", " ");
                 String url = c.getUrl().replace("\t", " ").replace("\n", " ");
                 sb.append(name).append('\t').append(url);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
         return sb.toString();
     }
@@ -482,6 +606,7 @@ public class MainActivity extends Activity {
     private void toast(int resId) {
         try {
             Toast.makeText(this, getString(resId), Toast.LENGTH_SHORT).show();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 }

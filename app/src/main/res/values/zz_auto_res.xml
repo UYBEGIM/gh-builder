@@ -3,7 +3,7 @@
 <resources>
     <string name="menu_refresh">刷新</string>
     <string name="no_network_no_cache">否否</string>
-    <string name="pull_refreshing">Pull refreshing</string>
+    <string name="pull_refreshing">正在刷新</string>
     <item type="id" name="channelList" />
     <item type="id" name="channelName" />
     <item type="id" name="channelStar" />
