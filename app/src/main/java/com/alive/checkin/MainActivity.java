@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -14,8 +15,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -41,7 +44,7 @@ public class MainActivity extends Activity {
 
     private DBHelper db;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
+    private final SimpleDateFormat timeFmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
 
     private LinearLayout pageCheckin;
     private LinearLayout pageRecords;
@@ -94,21 +97,37 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         try {
             setContentView(R.layout.activity_main);
-            db = new DBHelper(this);
+        } catch (Throwable ignored) {
+        }
+        try {
+            db = DBHelper.get(this);
+        } catch (Throwable ignored) {
+        }
+        try {
             bindViews();
             initListeners();
+        } catch (Throwable ignored) {
+        }
+        try {
             adapter = new CheckinAdapter();
             if (listRecords != null) {
                 listRecords.setAdapter(adapter);
                 listRecords.setEmptyView(textRecordsEmpty);
             }
+        } catch (Throwable ignored) {
+        }
+        try {
             switchTab(0);
             loadRecords();
             loadSettings();
-            try {
-                ReminderScheduler.schedule(this);
-            } catch (Throwable ignored) {
-            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            ReminderScheduler.schedule(this);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Prefs.get(this).getFirstRunTime();
         } catch (Throwable ignored) {
         }
     }
@@ -192,7 +211,7 @@ public class MainActivity extends Activity {
                 v.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        showCheckinDialog(null);
+                        showMakeupDialog();
                     }
                 });
             }
@@ -210,29 +229,29 @@ public class MainActivity extends Activity {
 
         try {
             if (listRecords != null) {
-                listRecords.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+                listRecords.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                     @Override
-                    public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                         try {
                             if (adapter == null) {
                                 return;
                             }
                             DBHelper.Checkin c = adapter.getItemAt(position);
                             if (c != null) {
-                                showCheckinDialog(c);
+                                showNoteDialog(c);
                             }
                         } catch (Throwable ignored) {
                         }
                     }
                 });
-                listRecords.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
+                listRecords.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                     @Override
-                    public boolean onItemLongClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
                         try {
                             if (adapter == null) {
                                 return true;
                             }
-                            final DBHelper.Checkin c = adapter.getItemAt(position);
+                            DBHelper.Checkin c = adapter.getItemAt(position);
                             if (c != null) {
                                 confirmDeleteRecord(c);
                             }
@@ -273,10 +292,10 @@ public class MainActivity extends Activity {
                             h = 72;
                         }
                         try {
-                            Prefs.setThresholdHours(MainActivity.this, h);
+                            Prefs.get(MainActivity.this).setThresholdHours(h);
                             ReminderScheduler.schedule(MainActivity.this);
                             refreshElapsed();
-                            toast(getString(R.string.msg_threshold_saved, h));
+                            toast(getString(R.string.threshold_changed, h));
                         } catch (Throwable ignored) {
                         }
                     }
@@ -338,10 +357,10 @@ public class MainActivity extends Activity {
             loadRecords();
             loadContacts();
             updatePermState();
-            try {
-                OverdueChecker.check(this);
-            } catch (Throwable ignored) {
-            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            OverdueChecker.check(this);
         } catch (Throwable ignored) {
         }
     }
@@ -362,10 +381,16 @@ public class MainActivity extends Activity {
             handler.removeCallbacks(tickRunnable);
         } catch (Throwable ignored) {
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         try {
-            if (db != null) {
-                db.close();
-            }
+            updatePermState();
+            boolean ok = grantResults != null && grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            toast(getString(ok ? R.string.perm_granted : R.string.perm_denied));
         } catch (Throwable ignored) {
         }
     }
@@ -387,8 +412,8 @@ public class MainActivity extends Activity {
                 if (tabs[i] == null) {
                     continue;
                 }
-                tabs[i].setBackgroundResource(i == index ? R.drawable.bg_tab_on : R.drawable.bg_tab_off);
-                tabs[i].setTextColor(i == index ? getColor(R.color.primary) : getColor(R.color.textDim));
+                tabs[i].setTextColor(i == index ? color(R.color.primary) : color(R.color.textDim));
+                tabs[i].setBackgroundColor(i == index ? 0xFF262626 : color(R.color.card));
             }
             if (index == 0) {
                 refreshElapsed();
@@ -408,12 +433,12 @@ public class MainActivity extends Activity {
             }
             long last = db.getLastCheckinTime();
             long now = System.currentTimeMillis();
-            int hours = Prefs.getThresholdHours(this);
+            int hours = Prefs.get(this).getThresholdHours();
             if (last <= 0) {
                 textElapsed.setText(R.string.elapsed_placeholder);
                 textLastCheckin.setText(R.string.last_checkin_none);
                 textStatus.setText(R.string.status_idle);
-                textStatus.setTextColor(getColor(R.color.textDim));
+                textStatus.setTextColor(color(R.color.textDim));
                 return;
             }
             long diff = now - last;
@@ -421,14 +446,14 @@ public class MainActivity extends Activity {
                 diff = 0;
             }
             textElapsed.setText(formatDuration(diff));
-            textLastCheckin.setText(getString(R.string.last_checkin_time, fmt.format(new Date(last))));
+            textLastCheckin.setText(getString(R.string.label_last_checkin_fmt, timeFmt.format(new Date(last))));
             long limit = hours * 3600L * 1000L;
             if (diff > limit) {
                 textStatus.setText(R.string.status_overdue);
-                textStatus.setTextColor(getColor(R.color.danger));
+                textStatus.setTextColor(color(R.color.danger));
             } else {
-                textStatus.setText(getString(R.string.status_normal, formatDuration(limit - diff)));
-                textStatus.setTextColor(getColor(R.color.primary));
+                textStatus.setText(R.string.status_normal);
+                textStatus.setTextColor(color(R.color.ok));
             }
         } catch (Throwable ignored) {
         }
@@ -444,10 +469,7 @@ public class MainActivity extends Activity {
         long m = (totalSec % 3600L) / 60L;
         long s = totalSec % 60L;
         try {
-            if (d > 0) {
-                return String.format(Locale.CHINA, "%d天 %02d:%02d:%02d", d, h, m, s);
-            }
-            return String.format(Locale.CHINA, "%02d:%02d:%02d", h, m, s);
+            return getString(R.string.duration_fmt, (int) d, (int) h, (int) m, (int) s);
         } catch (Throwable t) {
             return "00:00:00";
         }
@@ -455,15 +477,26 @@ public class MainActivity extends Activity {
 
     private void doCheckin() {
         try {
+            if (db == null) {
+                toast(R.string.checkin_fail);
+                return;
+            }
             long now = System.currentTimeMillis();
-            db.insertCheckin(now, "", false);
-            Prefs.setLastAlertAt(this, 0);
-            ReminderScheduler.schedule(this);
+            long row = db.addCheckin(now, "", DBHelper.TYPE_NORMAL);
+            if (row < 0) {
+                toast(R.string.checkin_fail);
+                return;
+            }
+            Prefs.get(this).setLastAlertTime(0L);
+            try {
+                ReminderScheduler.schedule(this);
+            } catch (Throwable ignored) {
+            }
             refreshElapsed();
             loadRecords();
-            toast(R.string.checkin_done);
+            toast(R.string.checkin_success);
         } catch (Throwable t) {
-            toast(R.string.msg_operate_fail);
+            toast(R.string.checkin_fail);
         }
     }
 
@@ -480,7 +513,7 @@ public class MainActivity extends Activity {
                 adapter.setData(list);
             }
             if (textRecordsCount != null) {
-                textRecordsCount.setText(getString(R.string.records_count, list.size()));
+                textRecordsCount.setText(getString(R.string.records_count_fmt, list.size()));
             }
         } catch (Throwable ignored) {
         }
@@ -488,7 +521,7 @@ public class MainActivity extends Activity {
 
     private void loadSettings() {
         try {
-            int h = Prefs.getThresholdHours(this);
+            int h = Prefs.get(this).getThresholdHours();
             updatingSettings = true;
             if (radio24 != null) {
                 radio24.setChecked(h <= 24);
@@ -507,6 +540,52 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void updatePermState() {
+        try {
+            boolean sms = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+            if (btnSmsPerm != null) {
+                btnSmsPerm.setText(getString(R.string.btn_sms_perm) + "：" + getString(sms ? R.string.perm_granted : R.string.perm_denied));
+            }
+            boolean notify = true;
+            if (Build.VERSION.SDK_INT >= 33) {
+                notify = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            }
+            if (btnNotifyPerm != null) {
+                btnNotifyPerm.setText(getString(R.string.btn_notify_perm) + "：" + getString(notify ? R.string.perm_granted : R.string.perm_denied));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void requestPerm(String perm, int reqCode) {
+        try {
+            if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) {
+                toast(R.string.perm_granted);
+                return;
+            }
+            requestPermissions(new String[]{perm}, reqCode);
+        } catch (Throwable t) {
+            toast(R.string.permission_needed);
+        }
+    }
+
+    private void openBatterySettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+            toast(R.string.battery_hint);
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Intent i2 = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            startActivity(i2);
+        } catch (Throwable t) {
+            toast(R.string.battery_unavailable);
+        }
+    }
+
     private void loadContacts() {
         try {
             if (containerContacts == null || db == null) {
@@ -516,9 +595,10 @@ public class MainActivity extends Activity {
             List<DBHelper.Contact> list = db.getAllContacts();
             if (list == null || list.isEmpty()) {
                 TextView tv = new TextView(this);
-                tv.setText(R.string.settings_no_contact);
+                tv.setText(R.string.empty_contacts);
                 tv.setTextSize(18);
-                tv.setTextColor(getColor(R.color.textDim));
+                tv.setTextColor(color(R.color.textDim));
+                tv.setPadding(dp(14), dp(12), dp(14), dp(12));
                 containerContacts.addView(tv);
                 return;
             }
@@ -532,7 +612,7 @@ public class MainActivity extends Activity {
                 String phone = c.phone == null ? "" : c.phone;
                 tv.setText(name + "   " + phone);
                 tv.setTextSize(20);
-                tv.setTextColor(getColor(R.color.text));
+                tv.setTextColor(color(R.color.text));
                 tv.setPadding(dp(14), dp(12), dp(14), dp(12));
                 tv.setBackgroundResource(R.drawable.bg_card);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -553,45 +633,45 @@ public class MainActivity extends Activity {
 
     private void addContact() {
         try {
-            if (editName == null || editPhone == null) {
+            if (db == null || editName == null || editPhone == null) {
                 return;
             }
             String name = editName.getText() == null ? "" : editName.getText().toString().trim();
             String phone = editPhone.getText() == null ? "" : editPhone.getText().toString().trim();
             if (name.length() == 0 || phone.length() == 0) {
-                toast(R.string.msg_contact_invalid);
+                toast(R.string.contact_error);
                 return;
             }
             db.addContact(name, phone);
             editName.setText("");
             editPhone.setText("");
             loadContacts();
-            toast(R.string.msg_contact_added);
+            toast(R.string.contact_added);
         } catch (Throwable t) {
-            toast(R.string.msg_operate_fail);
+            toast(R.string.contact_error);
         }
     }
 
     private void confirmDeleteContact(final DBHelper.Contact c) {
         try {
-            if (c == null) {
+            if (c == null || db == null) {
                 return;
             }
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(R.string.title_confirm);
-            b.setMessage(getString(R.string.msg_confirm_delete_contact, c.name == null ? "" : c.name));
-            b.setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
+            b.setTitle(R.string.contact_delete_confirm);
+            b.setMessage((c.name == null ? "" : c.name) + "  " + (c.phone == null ? "" : c.phone));
+            b.setPositiveButton(R.string.btn_delete, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface d, int which) {
                     try {
                         db.deleteContact(c.id);
                         loadContacts();
-                        toast(R.string.msg_contact_deleted);
+                        toast(R.string.contact_deleted);
                     } catch (Throwable ignored) {
                     }
                 }
             });
-            b.setNegativeButton(R.string.cancel, null);
+            b.setNegativeButton(R.string.btn_cancel, null);
             b.show();
         } catch (Throwable ignored) {
         }
@@ -599,31 +679,31 @@ public class MainActivity extends Activity {
 
     private void confirmDeleteRecord(final DBHelper.Checkin c) {
         try {
-            if (c == null) {
+            if (c == null || db == null) {
                 return;
             }
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(R.string.title_confirm);
-            b.setMessage(R.string.msg_confirm_delete_record);
-            b.setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
+            b.setTitle(R.string.title_records);
+            b.setMessage(R.string.delete_confirm);
+            b.setPositiveButton(R.string.btn_delete, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface d, int which) {
                     try {
                         db.deleteCheckin(c.id);
                         loadRecords();
                         refreshElapsed();
-                        toast(R.string.msg_record_deleted);
+                        toast(R.string.deleted);
                     } catch (Throwable ignored) {
                     }
                 }
             });
-            b.setNegativeButton(R.string.cancel, null);
+            b.setNegativeButton(R.string.btn_cancel, null);
             b.show();
         } catch (Throwable ignored) {
         }
     }
 
-    private void showCheckinDialog(final DBHelper.Checkin editing) {
+    private void showMakeupDialog() {
         try {
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
@@ -633,115 +713,179 @@ public class MainActivity extends Activity {
             eDate.setHint(R.string.hint_date);
             eDate.setSingleLine(true);
             eDate.setTextSize(18);
-            eDate.setTextColor(getColor(R.color.text));
+            eDate.setTextColor(color(R.color.text));
 
             final EditText eTime = new EditText(this);
             eTime.setHint(R.string.hint_time);
             eTime.setSingleLine(true);
             eTime.setTextSize(18);
-            eTime.setTextColor(getColor(R.color.text));
+            eTime.setTextColor(color(R.color.text));
 
             final EditText eNote = new EditText(this);
-            eNote.setHint(R.string.hint_note);
+            eNote.setHint(R.string.dialog_note_hint);
             eNote.setTextSize(18);
-            eNote.setTextColor(getColor(R.color.text));
+            eNote.setTextColor(color(R.color.text));
 
             SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA);
             SimpleDateFormat tf = new SimpleDateFormat("HH:mm", Locale.CHINA);
-            long t = (editing == null) ? System.currentTimeMillis() : editing.time;
-            eDate.setText(df.format(new Date(t)));
-            eTime.setText(tf.format(new Date(t)));
-            if (editing != null && editing.note != null) {
-                eNote.setText(editing.note);
-            }
+            long now = System.currentTimeMillis();
+            eDate.setText(df.format(new Date(now)));
+            eTime.setText(tf.format(new Date(now)));
 
             box.addView(eDate);
             box.addView(eTime);
             box.addView(eNote);
 
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(editing == null ? R.string.dialog_add_title : R.string.dialog_edit_title);
+            b.setTitle(R.string.dialog_makeup_title);
             b.setView(box);
-            b.setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
+            b.setPositiveButton(R.string.btn_ok, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface d, int which) {
-                    saveCheckinDialog(editing, eDate, eTime, eNote);
+                    saveMakeup(eDate, eTime, eNote);
                 }
             });
-            b.setNegativeButton(R.string.cancel, null);
+            b.setNegativeButton(R.string.btn_cancel, null);
             b.show();
         } catch (Throwable ignored) {
         }
     }
 
-    private void saveCheckinDialog(DBHelper.Checkin editing, EditText eDate, EditText eTime, EditText eNote) {
+    private void saveMakeup(EditText eDate, EditText eTime, EditText eNote) {
         try {
-            String ds = eDate.getText() == null ? "" : eDate.getText().toString().trim();
-            String ts = eTime.getText() == null ? "" : eTime.getText().toString().trim();
-            String note = eNote.getText() == null ? "" : eNote.getText().toString().trim();
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
-            sdf.setLenient(false);
-            Date parsed;
+            if (db == null) {
+                return;
+            }
+            String ds = eDate == null || eDate.getText() == null ? "" : eDate.getText().toString().trim();
+            String ts = eTime == null || eTime.getText() == null ? "" : eTime.getText().toString().trim();
+            String note = eNote == null || eNote.getText() == null ? "" : eNote.getText().toString().trim();
+            long time = -1L;
             try {
-                parsed = sdf.parse(ds + " " + ts);
-                if (parsed == null) {
-                    throw new IllegalArgumentException("bad time");
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
+                sdf.setLenient(false);
+                Date d = sdf.parse(ds + " " + ts);
+                if (d != null) {
+                    time = d.getTime();
                 }
-            } catch (Throwable e) {
-                toast(R.string.msg_date_invalid);
+            } catch (Throwable ignored) {
+                time = -1L;
+            }
+            if (time <= 0) {
+                toast(R.string.makeup_time_error);
                 return;
             }
-            long time = parsed.getTime();
-            long now = System.currentTimeMillis();
-            if (time > now + 60000L) {
-                toast(R.string.msg_future_time);
+            long row = db.addCheckin(time, note, DBHelper.TYPE_MAKEUP);
+            if (row < 0) {
+                toast(R.string.checkin_fail);
                 return;
             }
-            if (editing == null) {
-                db.insertCheckin(time, note, true);
-            } else {
-                db.updateCheckin(editing.id, time, note, true);
-            }
-            if (time >= db.getLastCheckinTime()) {
-                Prefs.setLastAlertAt(this, 0);
-            }
-            ReminderScheduler.schedule(this);
             loadRecords();
             refreshElapsed();
-            toast(R.string.msg_saved);
+            toast(R.string.makeup_success);
         } catch (Throwable t) {
-            toast(R.string.msg_operate_fail);
+            toast(R.string.checkin_fail);
+        }
+    }
+
+    private void showNoteDialog(final DBHelper.Checkin item) {
+        try {
+            if (item == null || db == null) {
+                return;
+            }
+            final EditText eNote = new EditText(this);
+            eNote.setHint(R.string.dialog_note_hint);
+            eNote.setTextSize(18);
+            eNote.setTextColor(color(R.color.text));
+            if (item.note != null) {
+                eNote.setText(item.note);
+            }
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(20), dp(10), dp(20), dp(10));
+            box.addView(eNote);
+
+            AlertDialog.Builder b = new AlertDialog.Builder(this);
+            b.setTitle(R.string.dialog_note_title);
+            b.setView(box);
+            b.setPositiveButton(R.string.btn_ok, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    try {
+                        String note = eNote.getText() == null ? "" : eNote.getText().toString().trim();
+                        db.updateCheckinNote(item.id, note);
+                        loadRecords();
+                        toast(R.string.note_saved);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            b.setNegativeButton(R.string.btn_cancel, null);
+            b.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void confirmClearAll() {
+        try {
+            AlertDialog.Builder b = new AlertDialog.Builder(this);
+            b.setTitle(R.string.btn_clear);
+            b.setMessage(R.string.clear_confirm);
+            b.setPositiveButton(R.string.btn_ok, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    try {
+                        if (db != null) {
+                            db.clearCheckins();
+                            db.clearContacts();
+                        }
+                        Prefs.get(MainActivity.this).setLastAlertTime(0L);
+                        loadRecords();
+                        loadContacts();
+                        refreshElapsed();
+                        toast(R.string.cleared);
+                    } catch (Throwable t) {
+                        toast(R.string.checkin_fail);
+                    }
+                }
+            });
+            b.setNegativeButton(R.string.btn_cancel, null);
+            b.show();
+        } catch (Throwable ignored) {
         }
     }
 
     private void doExport() {
         try {
+            if (db == null) {
+                return;
+            }
             List<DBHelper.Checkin> list = db.getAllCheckins();
-            if (list == null) {
-                list = new ArrayList<DBHelper.Checkin>();
+            if (list == null || list.isEmpty()) {
+                toast(R.string.export_empty);
+                return;
             }
             StringBuilder sb = new StringBuilder();
-            sb.append(getString(R.string.export_header)).append("\n");
-            sb.append(getString(R.string.export_time, fmt.format(new Date()))).append("\n\n");
-            if (list.isEmpty()) {
-                sb.append(getString(R.string.export_empty)).append("\n");
-            } else {
-                for (int i = 0; i < list.size(); i++) {
-                    DBHelper.Checkin c = list.get(i);
-                    if (c == null) {
-                        continue;
-                    }
-                    sb.append(fmt.format(new Date(c.time))).append("  [")
-                            .append(getString(c.makeup == 1 ? R.string.tag_makeup : R.string.tag_normal)).append("]");
-                    if (c.note != null && c.note.length() > 0) {
-                        sb.append("  ").append(getString(R.string.export_note, c.note));
-                    }
-                    sb.append("\n");
+            sb.append(getString(R.string.app_name)).append(" - ").append(getString(R.string.title_records)).append("\n");
+            for (int i = 0; i < list.size(); i++) {
+                DBHelper.Checkin c = list.get(i);
+                if (c == null) {
+                    continue;
                 }
+                try {
+                    sb.append(timeFmt.format(new Date(c.time)));
+                } catch (Throwable ignored) {
+                    sb.append(c.time);
+                }
+                if (c.type == DBHelper.TYPE_MAKEUP) {
+                    sb.append(" [").append(getString(R.string.makeup_tag)).append("]");
+                }
+                if (c.note != null && c.note.trim().length() > 0) {
+                    sb.append(" ").append(getString(R.string.note_prefix, c.note));
+                }
+                sb.append("\n");
             }
             final String content = sb.toString();
-
-            String savedPath = "";
+            String path = "";
             try {
                 File dir = getExternalFilesDir(null);
                 if (dir == null) {
@@ -751,145 +895,71 @@ public class MainActivity extends Activity {
                     if (!dir.exists()) {
                         dir.mkdirs();
                     }
-                    File f = new File(dir, "checkin_" + System.currentTimeMillis() + ".txt");
+                    String name = "checkin_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.CHINA).format(new Date()) + ".txt";
+                    File f = new File(dir, name);
                     FileOutputStream fos = new FileOutputStream(f);
                     try {
                         fos.write(content.getBytes("UTF-8"));
+                        fos.flush();
                     } finally {
-                        fos.close();
+                        try {
+                            fos.close();
+                        } catch (Throwable ignored) {
+                        }
                     }
-                    savedPath = f.getAbsolutePath();
+                    path = f.getAbsolutePath();
                 }
             } catch (Throwable ignored) {
-                savedPath = "";
+                path = "";
+            }
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("alive", content));
+                }
+            } catch (Throwable ignored) {
+            }
+            if (path.length() > 0) {
+                toast(getString(R.string.export_success, path));
+            } else {
+                toast(R.string.copied);
             }
 
-            String pathText = savedPath.length() > 0
-                    ? getString(R.string.msg_export_done, savedPath)
-                    : getString(R.string.msg_export_fail);
-
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(R.string.export_title);
-            b.setMessage(content + "\n" + pathText);
+            b.setTitle(R.string.export_dialog_title);
+            b.setMessage(content);
             b.setPositiveButton(R.string.btn_copy, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface d, int which) {
-                    copyText(content);
-                }
-            });
-            b.setNegativeButton(R.string.close, null);
-            b.show();
-        } catch (Throwable t) {
-            toast(R.string.msg_export_fail);
-        }
-    }
-
-    private void copyText(String content) {
-        try {
-            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("checkin", content == null ? "" : content));
-                toast(R.string.msg_copied);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private void confirmClearAll() {
-        try {
-            AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(R.string.title_confirm);
-            b.setMessage(R.string.msg_confirm_clear);
-            b.setPositiveButton(R.string.confirm, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface d, int which) {
                     try {
-                        db.clearAllCheckins();
-                        db.clearAllContacts();
-                        Prefs.setLastAlertAt(MainActivity.this, 0);
-                        Prefs.setThresholdHours(MainActivity.this, 24);
-                        ReminderScheduler.schedule(MainActivity.this);
-                        loadRecords();
-                        loadSettings();
-                        refreshElapsed();
-                        toast(R.string.msg_cleared);
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("alive", content));
+                        }
+                        toast(R.string.copied);
                     } catch (Throwable ignored) {
                     }
                 }
             });
-            b.setNegativeButton(R.string.cancel, null);
+            b.setNegativeButton(R.string.dialog_close, null);
             b.show();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private void requestPerm(String perm, int code) {
-        try {
-            if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) {
-                toast(R.string.msg_permission_granted);
-                updatePermState();
-                return;
-            }
-            requestPermissions(new String[]{perm}, code);
-        } catch (Throwable ignored) {
-            toast(R.string.msg_permission_denied);
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        try {
-            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        } catch (Throwable ignored) {
-        }
-        try {
-            boolean granted = grantResults != null && grantResults.length > 0
-                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            if (granted) {
-                toast(R.string.msg_permission_granted);
-            } else {
-                toast(R.string.msg_permission_denied);
-            }
-            updatePermState();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private void updatePermState() {
-        try {
-            boolean notifyOk = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-            if (btnNotifyPerm != null) {
-                btnNotifyPerm.setText(notifyOk ? R.string.btn_notify_perm_on : R.string.btn_notify_perm);
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            boolean smsOk = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-            if (btnSmsPerm != null) {
-                btnSmsPerm.setText(smsOk ? R.string.btn_sms_perm_on : R.string.btn_sms_perm);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private void openBatterySettings() {
-        try {
-            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-            i.setData(Uri.parse("package:" + getPackageName()));
-            startActivity(i);
         } catch (Throwable t) {
-            try {
-                Intent i2 = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
-                startActivity(i2);
-            } catch (Throwable t2) {
-                toast(R.string.msg_battery_fail);
-            }
+            toast(R.string.export_failed);
+        }
+    }
+
+    private int color(int resId) {
+        try {
+            return getColor(resId);
+        } catch (Throwable t) {
+            return 0xFFFFFFFF;
         }
     }
 
     private int dp(int value) {
         try {
-            return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+            float d = getResources().getDisplayMetrics().density;
+            return (int) (value * d + 0.5f);
         } catch (Throwable t) {
             return value;
         }
@@ -902,37 +972,47 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void toast(String text) {
+    private void toast(String msg) {
         try {
-            Toast.makeText(this, text == null ? "" : text, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, msg == null ? "" : msg, Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {
         }
     }
 
     private class CheckinAdapter extends BaseAdapter {
+
         private List<DBHelper.Checkin> data = new ArrayList<DBHelper.Checkin>();
 
-        public void setData(List<DBHelper.Checkin> list) {
-            this.data = list == null ? new ArrayList<DBHelper.Checkin>() : list;
+        void setData(List<DBHelper.Checkin> list) {
+            if (list == null) {
+                data = new ArrayList<DBHelper.Checkin>();
+            } else {
+                data = list;
+            }
             try {
                 notifyDataSetChanged();
             } catch (Throwable ignored) {
             }
         }
 
-        public DBHelper.Checkin getItemAt(int position) {
+        DBHelper.Checkin getItemAt(int position) {
             try {
-                if (position >= 0 && position < data.size()) {
-                    return data.get(position);
+                if (position < 0 || position >= data.size()) {
+                    return null;
                 }
-            } catch (Throwable ignored) {
+                return data.get(position);
+            } catch (Throwable t) {
+                return null;
             }
-            return null;
         }
 
         @Override
         public int getCount() {
-            return data == null ? 0 : data.size();
+            try {
+                return data.size();
+            } catch (Throwable t) {
+                return 0;
+            }
         }
 
         @Override
@@ -950,28 +1030,36 @@ public class MainActivity extends Activity {
             View v = convertView;
             try {
                 if (v == null) {
-                    v = getLayoutInflater().inflate(R.layout.item_checkin, parent, false);
+                    v = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_checkin, parent, false);
                 }
-                DBHelper.Checkin c = getItemAt(position);
-                TextView t = (TextView) v.findViewById(R.id.textItemTime);
-                TextView n = (TextView) v.findViewById(R.id.textItemNote);
-                TextView tag = (TextView) v.findViewById(R.id.textItemTag);
-                if (c == null) {
-                    return v;
+                if (v == null) {
+                    v = new TextView(MainActivity.this);
                 }
-                if (t != null) {
-                    t.setText(fmt.format(new Date(c.time)));
-                }
-                if (n != null) {
-                    if (c.note == null || c.note.length() == 0) {
-                        n.setVisibility(View.GONE);
-                    } else {
-                        n.setVisibility(View.VISIBLE);
-                        n.setText(c.note);
+                DBHelper.Checkin item = getItemAt(position);
+                TextView tvTime = (TextView) v.findViewById(R.id.textItemTime);
+                TextView tvTag = (TextView) v.findViewById(R.id.textItemTag);
+                TextView tvNote = (TextView) v.findViewById(R.id.textItemNote);
+                if (item != null) {
+                    if (tvTime != null) {
+                        try {
+                            tvTime.setText(timeFmt.format(new Date(item.time)));
+                        } catch (Throwable ignored) {
+                            tvTime.setText(String.valueOf(item.time));
+                        }
                     }
-                }
-                if (tag != null) {
-                    tag.setVisibility(c.makeup == 1 ? View.VISIBLE : View.GONE);
+                    if (tvTag != null) {
+                        tvTag.setText(R.string.makeup_tag);
+                        tvTag.setVisibility(item.type == DBHelper.TYPE_MAKEUP ? View.VISIBLE : View.GONE);
+                    }
+                    if (tvNote != null) {
+                        String note = item.note == null ? "" : item.note.trim();
+                        if (note.length() > 0) {
+                            tvNote.setText(getString(R.string.note_prefix, note));
+                            tvNote.setVisibility(View.VISIBLE);
+                        } else {
+                            tvNote.setVisibility(View.GONE);
+                        }
+                    }
                 }
             } catch (Throwable ignored) {
             }

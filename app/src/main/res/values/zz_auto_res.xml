@@ -1,17 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 云构建 App 自动补全的占位资源（AI 漏写的颜色/文字等），可放心改成自己的值 -->
 <resources>
-    <string name="btn_notify_perm">Btn notify perm</string>
-    <string name="btn_sms_perm">Btn sms perm</string>
-    <string name="checkin_button">Checkin button</string>
-    <string name="elapsed_label">Elapsed label</string>
-    <string name="elapsed_placeholder">Elapsed placeholder</string>
-    <string name="last_checkin_none">Last checkin none</string>
-    <string name="records_count_zero">次数0</string>
-    <string name="records_empty">暂无数据</string>
-    <string name="section_contacts">Section contacts</string>
-    <string name="section_permission">Section permission</string>
-    <string name="section_threshold">Section threshold</string>
-    <string name="status_idle">Status idle</string>
-    <string name="tag_makeup">标签</string>
+    <!-- 布局里用到的文字 -->
+    <string name="btn_notify_perm">开启通知权限</string>
+    <string name="btn_sms_perm">开启短信权限</string>
+    <string name="checkin_button">我还活着</string>
+    <string name="elapsed_label">距离上次打卡已经过去</string>
+    <string name="elapsed_placeholder">--:--:--</string>
+    <string name="last_checkin_none">还没有打卡记录</string>
+    <string name="records_count_zero">共 0 条记录</string>
+    <string name="records_empty">暂无打卡记录</string>
+    <string name="section_contacts">紧急联系人</string>
+    <string name="section_permission">权限与后台</string>
+    <string name="section_threshold">超时阈值</string>
+    <string name="status_idle">还没有打卡</string>
+    <string name="tag_makeup">补卡</string>
+
+    <!-- 代码里用到的文字 -->
+    <string name="records_count">共 %1$d 条记录</string>
+    <string name="last_checkin_time">上次打卡：%1$s</string>
+    <string name="checkin_done">打卡成功</string>
+    <string name="msg_checkin_done">打卡成功</string>
+    <string name="msg_operate_fail">操作失败，请重试</string>
+    <string name="settings_no_contact">还没有紧急联系人</string>
+    <string name="msg_contact_invalid">请填写正确的姓名和手机号</string>
+    <string name="msg_contact_added">联系人已添加</string>
+    <string name="msg_contact_deleted">联系人已删除</string>
+    <string name="msg_confirm_delete_contact">确认删除联系人 %1$s ？</string>
+    <string name="msg_confirm_delete_record">确认删除这条打卡记录？</string>
+    <string name="msg_record_deleted">记录已删除</string>
+    <string name="msg_note_saved">备注已保存</string>
+    <string name="msg_makeup_done">补卡成功</string>
+    <string name="msg_makeup_time_invalid">时间格式不正确</string>
+    <string name="msg_threshold_saved">阈值已修改为 %1$d 小时</string>
+    <string name="msg_cleared">已清空全部数据</string>
+    <string name="msg_export_success">导出成功：%1$s</string>
+    <string name="msg_export_failed">导出失败</string>
+    <string name="msg_export_empty">暂无记录可导出</string>
+    <string name="msg_perm_notify">请允许通知权限，否则收不到提醒</string>
+    <string name="msg_perm_sms">请允许短信权限，否则无法发送预警</string>
+
+    <!-- 通用按钮 / 标题 -->
+    <string name="title_confirm">请确认</string>
+    <string name="delete">删除</string>
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+
+    <!-- 补卡 / 备注对话框 -->
+    <string name="hint_date">日期（例如 2024-01-01）</string>
+    <string name="hint_time">时间（例如 08:30）</string>
+    <string name="hint_note">备注（选填）</string>
+    <string name="dialog_add_title">补卡</string>
+    <string name="dialog_edit_title">编辑记录</string>
+
+    <!-- 通知与短信 -->
+    <string name="notify_channel_desc">超过设定时间未打卡时提醒</string>
+    <string name="notify_title_fmt">已经 %1$s 小时没有打卡了</string>
+    <string name="notify_text_fmt">上次打卡：%1$s，请尽快点「我还活着」</string>
+    <string name="sms_body">【死了吗】已超过 %1$s 小时没有打卡，上次打卡时间：%2$s，请尽快联系本人。</string>
+
+    <!-- 额外的安全别名（防止代码里引用到这些名字时缺定义） -->
+    <string name="notify_desc">超过设定时间未打卡时提醒</string>
+    <string name="export_done">导出成功</string>
+    <string name="export_title">导出打卡记录</string>
 </resources>
