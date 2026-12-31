@@ -316,9 +316,9 @@ public class MainActivity extends Activity {
                 }
             } catch (Throwable ignored) {}
             try {
-                reader = new InputStreamReader(in, charsetName);
+                reader = new BufferedReader(new InputStreamReader(in, charsetName));
             } catch (Throwable ignored) {
-                reader = new InputStreamReader(in, "UTF-8");
+                reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             }
             StringBuilder sb = new StringBuilder();
             String line;
