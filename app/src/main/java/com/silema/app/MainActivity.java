@@ -1,4 +1,4 @@
-package com.example.myapp;
+package com.silema.app;
 
 import android.app.Activity;
 import android.os.Bundle;

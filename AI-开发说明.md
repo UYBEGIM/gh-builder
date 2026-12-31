@@ -4,8 +4,8 @@
 
 ## 工程
 
-- 应用名：我的应用
-- 包名：com.example.myapp
+- 应用名：死了吗
+- 包名：com.silema.app
 - 类型：Android 原生 Java（`android.app.Activity`，没有 AndroidX / AppCompat / Material 依赖）
 - 模块：只有 `:app`（模块路径 `app/`）
 - compileSdk 34 · minSdk 24 · targetSdk 34
@@ -18,7 +18,7 @@ settings.gradle / build.gradle / gradle.properties      工程配置（一般不
 gradlew / gradle/wrapper/                              Gradle 8.7 包装器（禁止改）
 app/build.gradle                                      app 模块配置（尽量不改）
 app/src/main/AndroidManifest.xml                      清单：组件、权限、主题
-app/src/main/java/com/example/myapp/   Java 源码（MainActivity 等）
+app/src/main/java/com/silema/app/   Java 源码（MainActivity 等）
 app/src/main/res/layout/                              界面布局 XML
 app/src/main/res/values/                              strings / colors / themes
 app/src/main/res/drawable/                            图标与背景（XML 或 png）
@@ -38,7 +38,7 @@ app/src/main/res/drawable/                            图标与背景（XML 或 
 ## 回复格式（App 会自动解析写回工程）
 
 ```
-### 文件: app/src/main/java/com/example/myapp/MainActivity.java
+### 文件: app/src/main/java/com/silema/app/MainActivity.java
 ```java
 …完整代码…
 ```
@@ -51,4 +51,4 @@ app/src/main/res/drawable/                            图标与背景（XML 或 
 
 ## 当前需求
 
-（见 需求.md）
+每日打卡，证明还活着

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">我的应用</string>
+    <string name="app_name">死了吗</string>
     <string name="hello">你好，这是你的新应用</string>
     <string name="tap">点我一下</string>
     <string name="tap_count">你点了 %1$d 次</string>

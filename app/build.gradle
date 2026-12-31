@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.example.myapp'
+    namespace 'com.silema.app'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.example.myapp'
+        applicationId 'com.silema.app'
         minSdk 24
         targetSdk 34
         versionCode 1
@@ -19,6 +19,7 @@ android {
             minifyEnabled false
         }
         release {
+            signingConfig signingConfigs.debug
             minifyEnabled false
         }
     }
