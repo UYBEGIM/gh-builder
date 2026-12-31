@@ -8,6 +8,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
@@ -22,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 public class MainActivity extends Activity {
 
@@ -76,6 +78,17 @@ public class MainActivity extends Activity {
                     loadChannels(true);
                 }
             });
+            Button btnRefresh = findViewById(R.id.btnRefresh);
+            if (btnRefresh != null) {
+                btnRefresh.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        try {
+                            loadChannels(true);
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            }
             loadChannels(false);
         } catch (Throwable t) {
             try {
@@ -218,28 +231,96 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * 拉取远端频道列表：先尝试 http 地址，失败时回退 https 地址。
+     */
     private String fetchRemote() throws Exception {
+        String httpsUrl = SOURCE_URL;
+        try {
+            httpsUrl = SOURCE_URL.replaceFirst("^http://", "https://");
+        } catch (Throwable ignored) {}
+        String[] candidates = new String[] { SOURCE_URL, httpsUrl };
+        Throwable last = null;
+        for (String candidate : candidates) {
+            try {
+                String text = fetchUrl(candidate);
+                if (text != null && text.trim().length() > 0) {
+                    return text;
+                }
+            } catch (Throwable t) {
+                last = t;
+            }
+        }
+        if (last != null) {
+            throw last;
+        }
+        throw new Exception("empty response");
+    }
+
+    /**
+     * 请求单个地址，自动跟随重定向、解压 gzip、按响应头声明的编码读取。
+     */
+    private String fetchUrl(String urlStr) throws Exception {
         HttpURLConnection conn = null;
+        InputStream rawIn = null;
         InputStream in = null;
         BufferedReader reader = null;
         try {
-            URL url = new URL(SOURCE_URL);
+            URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
+            conn.setReadTimeout(15000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setUseCaches(false);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("User-Agent", "CloudTV/1.0");
+            conn.setRequestProperty("Accept", "*/*");
             int code = conn.getResponseCode();
-            if (code >= 200 && code < 300) {
-                in = conn.getInputStream();
-            } else if (code >= 400 && code < 600) {
-                in = conn.getErrorStream();
-            }
-            if (in == null) {
+            if (code < 200 || code >= 300) {
                 return null;
             }
+            rawIn = conn.getInputStream();
+            try {
+                String enc = conn.getContentEncoding();
+                if (enc != null && enc.toLowerCase().contains("gzip")) {
+                    in = new GZIPInputStream(rawIn);
+                } else {
+                    in = rawIn;
+                }
+            } catch (Throwable ignored) {
+                in = rawIn;
+            }
+            String charsetName = "UTF-8";
+            try {
+                String ct = conn.getContentType();
+                if (ct != null) {
+                    int idx = ct.toLowerCase().indexOf("charset=");
+                    if (idx >= 0) {
+                        String cs = ct.substring(idx + "charset=".length()).trim();
+                        int q1 = cs.indexOf('"');
+                        if (q1 >= 0) {
+                            cs = cs.substring(q1 + 1);
+                            int q2 = cs.indexOf('"', q1 + 1);
+                            if (q2 > 0) {
+                                cs = cs.substring(0, q2);
+                            }
+                        }
+                        int sp = cs.indexOf(' ');
+                        if (sp > 0) {
+                            cs = cs.substring(0, sp);
+                        }
+                        if (cs.length() > 0) {
+                            charsetName = cs;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            try {
+                reader = new InputStreamReader(in, charsetName);
+            } catch (Throwable ignored) {
+                reader = new InputStreamReader(in, "UTF-8");
+            }
             StringBuilder sb = new StringBuilder();
-            reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             String line;
             while ((line = reader.readLine()) != null) {
                 sb.append(line).append('\n');
@@ -247,7 +328,13 @@ public class MainActivity extends Activity {
             return sb.toString();
         } finally {
             try { if (reader != null) { reader.close(); } } catch (Throwable ignored) {}
-            try { if (in != null) { in.close(); } } catch (Throwable ignored) {}
+            try {
+                if (in != null) {
+                    in.close();
+                } else if (rawIn != null) {
+                    rawIn.close();
+                }
+            } catch (Throwable ignored) {}
             try { if (conn != null) { conn.disconnect(); } } catch (Throwable ignored) {}
         }
     }
@@ -321,14 +408,26 @@ public class MainActivity extends Activity {
         if (text == null) {
             return list;
         }
-        String[] lines = text.split("\n");
+        try {
+            if (text.startsWith("\uFEFF")) {
+                text = text.substring(1);
+            }
+        } catch (Throwable ignored) {}
+        String[] lines = text.split("\\r?\\n");
         for (String raw : lines) {
             try {
                 String line = raw.trim();
                 if (line.length() == 0 || line.startsWith("#")) {
                     continue;
                 }
-                String[] parts = line.split(",", 2);
+                String[] parts;
+                if (line.indexOf(',') >= 0) {
+                    parts = line.split(",", 2);
+                } else if (line.indexOf('\t') >= 0) {
+                    parts = line.split("\t", 2);
+                } else {
+                    continue;
+                }
                 if (parts.length < 2) {
                     continue;
                 }
