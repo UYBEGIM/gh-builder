@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.alive.checkin'
+    namespace 'com.example.cloudtv'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.alive.checkin'
+        applicationId 'com.example.cloudtv'
         minSdk 24
         targetSdk 34
         versionCode 1

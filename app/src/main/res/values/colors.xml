@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#FF12B886</color>
-    <color name="primaryDark">#FF0B8C66</color>
-    <color name="bg">#FFF4F6F8</color>
-    <color name="text">#FF1F2933</color>
-    <color name="textSecondary">#FF64748B</color>
-    <color name="hint">#FF9AA5B1</color>
-    <color name="card">#FFFFFFFF</color>
+    <color name="primary">#FF4F6BED</color>
+    <color name="bg">#FFF6F7FB</color>
+    <color name="text">#FF1B1D22</color>
+
+    <color name="text_secondary">#FF8A90A0</color>
+    <color name="search_bg">#FFE8EAF3</color>
+    <color name="list_item_bg">#FFFFFFFF</color>
+    <color name="list_item_bg_alt">#FFEEF1F8</color>
+    <color name="fav_on">#FFFF5A5F</color>
+    <color name="fav_off">#FFC4C9D4</color>
+    <color name="player_bg">#FF101418</color>
+    <color name="player_bar">#FF1C222A</color>
+    <color name="overlay_bg">#80000000</color>
+    <color name="error_text">#FFE54545</color>
+    <color name="loading_text">#FFFFFFFF</color>
+    <color name="button_bg">#FF4F6BED</color>
+    <color name="button_text">#FFFFFFFF</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="divider">#FFE3E8EF</color>
-    <color name="danger">#FFE5484D</color>
-    <color name="ok">#FF12B886</color>
-    <color name="warn">#FFF5A623</color>
-    <color name="gray">#FF9AA5B1</color>
-    <color name="green">#FF12B886</color>
-    <color name="red">#FFE5484D</color>
-    <color name="accent">#FF12B886</color>
-    <color name="transparent">#00000000</color>
-    <color name="bg_soft">#FFE6F7F0</color>
-    <color name="white_80">#CCFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="divider">#FFE0E4EC</color>
 </resources>
