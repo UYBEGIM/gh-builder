@@ -4,16 +4,40 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/bg"
-    android:padding="16dp">
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="18dp"
+    android:paddingBottom="16dp">
 
-    <TextView
-        android:id="@+id/textTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/title_contacts"
-        android:textSize="22sp"
-        android:textStyle="bold"
-        android:textColor="@color/text" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/textTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/title_contacts"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="@color/text" />
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="64dp"
+            android:minHeight="40dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="@drawable/bg_pill"
+            android:text="@string/btn_back"
+            android:textSize="14sp"
+            android:textColor="@color/text" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/textCount"
@@ -22,31 +46,38 @@
         android:layout_marginTop="8dp"
         android:text=""
         android:textSize="14sp"
-        android:textColor="@color/text" />
+        android:textColor="@color/textSecondary" />
+
+    <TextView
+        android:id="@+id/textEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="36dp"
+        android:gravity="center"
+        android:text="@string/contacts_empty"
+        android:textSize="15sp"
+        android:textColor="@color/textSecondary" />
 
     <ListView
         android:id="@+id/listContacts"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="10dp"
-        android:divider="#22000000"
-        android:dividerHeight="1dp" />
-
-    <TextView
-        android:id="@+id/textEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="center"
-        android:text="@string/contacts_empty"
-        android:textSize="15sp"
-        android:textColor="@color/text" />
+        android:layout_marginTop="12dp"
+        android:divider="@color/transparent"
+        android:dividerHeight="10dp"
+        android:clipToPadding="false"
+        android:scrollbarStyle="outsideOverlay"
+        android:listSelector="@color/transparent" />
 
     <Button
-        android:id="@+id/btnAdd"
+        android:id="@+id/btnAddContact"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/contact_add" />
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_button"
+        android:text="@string/contact_add"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="@color/white" />
 </LinearLayout>

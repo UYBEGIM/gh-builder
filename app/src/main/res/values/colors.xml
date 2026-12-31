@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#FF4F6BED</color>
-    <color name="primaryDark">#FF3A54C8</color>
-    <color name="bg">#FFF6F7FB</color>
-    <color name="text">#FF1B1D22</color>
-    <color name="textSecondary">#FF6B7280</color>
-    <color name="hint">#FF9CA3AF</color>
+    <color name="primary">#FF12B886</color>
+    <color name="primaryDark">#FF0B8C66</color>
+    <color name="bg">#FFF4F6F8</color>
+    <color name="text">#FF1F2933</color>
+    <color name="textSecondary">#FF64748B</color>
+    <color name="hint">#FF9AA5B1</color>
     <color name="card">#FFFFFFFF</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="divider">#FFE5E7EB</color>
-    <color name="danger">#FFE53935</color>
-    <color name="ok">#FF2E7D32</color>
-    <color name="warn">#FFF9A825</color>
-    <color name="gray">#FF9CA3AF</color>
-    <color name="green">#FF2E7D32</color>
-    <color name="red">#FFE53935</color>
-    <color name="accent">#FF4F6BED</color>
+    <color name="divider">#FFE3E8EF</color>
+    <color name="danger">#FFE5484D</color>
+    <color name="ok">#FF12B886</color>
+    <color name="warn">#FFF5A623</color>
+    <color name="gray">#FF9AA5B1</color>
+    <color name="green">#FF12B886</color>
+    <color name="red">#FFE5484D</color>
+    <color name="accent">#FF12B886</color>
     <color name="transparent">#00000000</color>
+    <color name="bg_soft">#FFE6F7F0</color>
+    <color name="white_80">#CCFFFFFF</color>
 </resources>

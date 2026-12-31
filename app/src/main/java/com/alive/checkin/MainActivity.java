@@ -14,7 +14,6 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.telephony.SmsManager;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,12 +31,11 @@ public class MainActivity extends Activity {
     private TextView textCountdown;
     private TextView textStatus;
     private TextView textResult;
-    private Button btnTap;
+    private View btnTap;
 
     private DBHelper db;
     private Handler handler;
     private Runnable ticker;
-
     private SimpleDateFormat fmt;
 
     @Override
@@ -45,7 +43,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         try {
             setContentView(R.layout.activity_main);
-            fmt = new SimpleDateFormat("MM月dd日 HH:mm:ss", Locale.getDefault());
+            fmt = new SimpleDateFormat("MM月dd日 HH:mm", Locale.getDefault());
             db = new DBHelper(getApplicationContext());
             handler = new Handler(Looper.getMainLooper());
 
@@ -53,7 +51,7 @@ public class MainActivity extends Activity {
             textCountdown = (TextView) findViewById(R.id.textCountdown);
             textStatus = (TextView) findViewById(R.id.textStatus);
             textResult = (TextView) findViewById(R.id.textResult);
-            btnTap = (Button) findViewById(R.id.btnTap);
+            btnTap = findViewById(R.id.btnTap);
 
             if (btnTap != null) {
                 btnTap.setOnClickListener(new View.OnClickListener() {
@@ -193,6 +191,15 @@ public class MainActivity extends Activity {
         return hours;
     }
 
+    private void setStatusColor(int colorRes) {
+        try {
+            if (textStatus != null) {
+                textStatus.setTextColor(getResources().getColor(colorRes));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void updateStatus() {
         try {
             long last = 0L;
@@ -205,19 +212,20 @@ public class MainActivity extends Activity {
 
             if (last <= 0L) {
                 if (textLast != null) {
-                    textLast.setText("上次打卡：暂无记录");
+                    textLast.setText("暂无记录");
                 }
                 if (textCountdown != null) {
-                    textCountdown.setText("距离下次超时：--");
+                    textCountdown.setText("--");
                 }
                 if (textStatus != null) {
                     textStatus.setText("今天还没有报平安，点一下大按钮吧");
+                    setStatusColor(R.color.textSecondary);
                 }
                 return;
             }
 
-            long deadline = last + hours * 3600L * 1000L;
-            String lastText = "-";
+            long deadline = last + (long) hours * 3600L * 1000L;
+            String lastText = "--";
             try {
                 if (fmt != null) {
                     lastText = fmt.format(new Date(last));
@@ -225,23 +233,24 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) {
             }
             if (textLast != null) {
-                textLast.setText("上次打卡：" + lastText);
+                textLast.setText(lastText);
             }
 
             if (deadline > now) {
-                long left = deadline - now;
                 if (textCountdown != null) {
-                    textCountdown.setText("距离下次超时：" + formatDuration(left));
+                    textCountdown.setText(formatDuration(deadline - now));
                 }
                 if (textStatus != null) {
-                    textStatus.setText("今日状态：已报平安，状态良好");
+                    textStatus.setText("今日已报平安 · 状态良好");
+                    setStatusColor(R.color.primaryDark);
                 }
             } else {
                 if (textCountdown != null) {
-                    textCountdown.setText("距离下次超时：已超时 " + formatDuration(now - deadline));
+                    textCountdown.setText("已超时 " + formatDuration(now - deadline));
                 }
                 if (textStatus != null) {
-                    textStatus.setText("今日状态：已超时未确认，请尽快打卡");
+                    textStatus.setText("已超时未确认，请尽快打卡");
+                    setStatusColor(R.color.danger);
                 }
             }
         } catch (Throwable ignored) {
@@ -367,7 +376,7 @@ public class MainActivity extends Activity {
 
         try {
             if (textResult != null) {
-                String t = "-";
+                String t = "--";
                 if (fmt != null) {
                     t = fmt.format(new Date(now));
                 }
@@ -473,7 +482,6 @@ public class MainActivity extends Activity {
             return "未知错误";
         }
     }
-
 
     // auto overload by gh-builder local fix
     public void sendViaSmsApp(android.content.Context _c, String _a1, String _a2) {

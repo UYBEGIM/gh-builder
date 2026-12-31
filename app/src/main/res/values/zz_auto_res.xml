@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 云构建 App 自动补全的占位资源（AI 漏写的颜色/文字等），可放心改成自己的值 -->
+<!-- 占位与补充资源（id / 少量文字），可放心修改自己的值 -->
 <resources>
     <item type="id" name="btnTap" />
     <item type="id" name="textHello" />
@@ -10,12 +10,6 @@
     <item type="id" name="textLast" />
     <item type="id" name="textResult" />
     <item type="id" name="textStatus" />
-    <string name="contacts_invalid_name">名称</string>
-    <string name="contacts_invalid_phone">Contacts invalid phone</string>
-    <string name="contacts_max">Contacts max</string>
-    <string name="contacts_updated">Contacts updated</string>
-    <string name="settings_hours_invalid">设置</string>
-    <string name="settings_tip">设置</string>
     <item type="id" name="btnAddContact" />
     <item type="id" name="btnBack" />
     <item type="id" name="btnSave" />
@@ -27,8 +21,17 @@
     <item type="id" name="textCount" />
     <item type="id" name="textEmpty" />
     <item type="id" name="textTip" />
-    <color name="primary_light">#FF4F6BED</color>
-    <string name="contacts_title">Contacts title</string>
-    <string name="history_title">历史</string>
+
+    <string name="contacts_invalid_name">请填写姓名（1-20 个字）</string>
+    <string name="contacts_invalid_phone">手机号格式不正确，例如 13800138000</string>
+    <string name="contacts_max">最多只能添加 %1$d 位联系人</string>
+    <string name="contacts_updated">联系人已更新</string>
+    <string name="settings_hours_invalid">请输入 1-168 之间的数字</string>
+    <string name="settings_hours_hint">请输入倒计时小时数，例如 12</string>
+    <string name="settings_tip">说明：打卡后倒计时重新开始；超过设定时长未打卡会发出提醒通知，并可按开关自动给联系人发送预警短信。应用纯本地运行，不联网。</string>
+
+    <string name="contacts_title">紧急联系人</string>
+    <string name="history_title">打卡历史</string>
     <string name="settings_title">设置</string>
+    <color name="primary_light">#FF12B886</color>
 </resources>

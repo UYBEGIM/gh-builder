@@ -27,6 +27,7 @@ public class SettingsActivity extends Activity {
             cbAutoSend = (CheckBox) findViewById(R.id.cbAutoSend);
             textTip = (TextView) findViewById(R.id.textTip);
             Button btnSave = (Button) findViewById(R.id.btnSave);
+            Button btnBack = (Button) findViewById(R.id.btnBack);
 
             if (etHours != null) {
                 etHours.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -35,6 +36,7 @@ public class SettingsActivity extends Activity {
             if (textTip != null) {
                 textTip.setText(getString(R.string.settings_tip));
             }
+
             load();
 
             if (btnSave != null) {
@@ -43,6 +45,17 @@ public class SettingsActivity extends Activity {
                     public void onClick(View v) {
                         try {
                             save();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
+            if (btnBack != null) {
+                btnBack.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        try {
+                            finish();
                         } catch (Throwable ignored) {
                         }
                     }
@@ -97,7 +110,10 @@ public class SettingsActivity extends Activity {
                 Guard.schedule(this);
             } else {
                 Guard.cancel(this);
+                Notifier.cancelResident(this);
+                Notifier.cancelAlert(this);
             }
+            Guard.checkNow(getApplicationContext());
             toast(getString(R.string.settings_saved));
         } catch (Throwable ignored) {
         }

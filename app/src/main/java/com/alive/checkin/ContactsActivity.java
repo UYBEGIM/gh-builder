@@ -39,6 +39,7 @@ public class ContactsActivity extends Activity {
             textEmpty = (TextView) findViewById(R.id.textEmpty);
             textCount = (TextView) findViewById(R.id.textCount);
             Button btnAdd = (Button) findViewById(R.id.btnAddContact);
+            Button btnBack = (Button) findViewById(R.id.btnBack);
 
             adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows);
             if (listView != null) {
@@ -66,6 +67,18 @@ public class ContactsActivity extends Activity {
                                 return;
                             }
                             showEditDialog(null);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
+
+            if (btnBack != null) {
+                btnBack.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        try {
+                            finish();
                         } catch (Throwable ignored) {
                         }
                     }
