@@ -41,7 +41,11 @@ public class MainActivity extends Activity {
         try {
             setContentView(R.layout.activity_main);
             prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-            listView = findViewById(R.id.channelListView);
+            listView = findViewById(R.id.channelList);
+            if (listView == null) {
+                toast(R.string.error_generic);
+                return;
+            }
             listView.setOnItemClickListener(new ChannelListView.OnItemClickListener() {
                 @Override
                 public void onItemClick(Channel channel, int position) {
@@ -84,10 +88,11 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         try {
-            String last = prefs.getString(KEY_LAST_WATCHED, null);
-            if (listView != null) {
-                listView.setLastWatched(last);
+            if (prefs == null || listView == null) {
+                return;
             }
+            String last = prefs.getString(KEY_LAST_WATCHED, null);
+            listView.setLastWatched(last);
         } catch (Throwable ignored) {}
     }
 
@@ -106,6 +111,9 @@ public class MainActivity extends Activity {
 
     private void loadChannels(final boolean fromRemote) {
         try {
+            if (listView == null) {
+                return;
+            }
             if (fromRemote && !isNetworkAvailable()) {
                 runOnUiThread(new Runnable() {
                     @Override
@@ -191,6 +199,9 @@ public class MainActivity extends Activity {
 
     private void loadFromCache() {
         try {
+            if (listView == null) {
+                return;
+            }
             String cache = readCacheText();
             if (cache != null && cache.trim().length() > 0) {
                 applyChannels(cache);
@@ -296,7 +307,9 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        listView.setChannels(copy, categories);
+                        if (listView != null) {
+                            listView.setChannels(copy, categories);
+                        }
                     } catch (Throwable ignored) {}
                 }
             });

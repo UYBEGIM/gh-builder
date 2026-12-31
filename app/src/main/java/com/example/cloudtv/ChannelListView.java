@@ -306,7 +306,7 @@ public class ChannelListView extends ListView {
                 }
             } catch (Throwable ignored) {
             }
-            return convertView;
+            return row;
         }
     }
 }
