@@ -4,6 +4,4 @@
     <string name="hello">你好，这是你的新应用</string>
     <string name="tap">点我一下</string>
     <string name="tap_count">你点了 %1$d 次</string>
-    <string name="reset">重置</string>
-    <string name="count_zero">还没点过，试试下面的按钮</string>
 </resources>
